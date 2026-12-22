@@ -25,10 +25,10 @@
 <button id=take hidden>Взять в плен</button><button id=aim>◎</button><button id=sprint>Бег</button><div id=pad><div id=dot></div></div><button id=fire>ОГОНЬ</button>
 <div id=stats><span id=life></span><span id=captives></span><i><b id=bar></b></i><button id=heal></button></div><div id=belt><button>1 АКР</button><button>2 ПМ</button><button>3 Нож</button></div><div id=ammo><div id=count></div><button id=reload>R • Зарядить</button></div></main>
 <section id=menu inert>
-<div class=brand><svg width="37" height="37" viewBox="0 0 42 42" fill="none" stroke="#ffca70" stroke-width="2.5"><path d="M3 11 21 3l18 8v17L21 39 3 28zM9 26 21 9l12 17M9 31l12-9 12 9M21 7v14"/></svg> СЕВЕРНЫЙ МЫС <span>06</span></div>
+<div class=brand><svg width="37" height="37" viewBox="0 0 42 42" fill="none" stroke="#ffca70" stroke-width="2.5"><path d="M3 11 21 3l18 8v17L21 39 3 28zM9 26 21 9l12 17M9 31l12-9 12 9M21 7v14"/></svg> СЕВЕРНЫЙ МЫС <span>07</span></div>
 <h1 id=heading>ЛИНИЯ ОГНЯ</h1>
 <p id=brief>Пройди 11 рубежей от посёлка до маяка. Обезвредь патруль и подойди к флагу. Противники могут сдаться. Голубые метки — твой отряд.</p>
-<div id=settings><div id=modes><button>После дождя</button><button class=on>Закат</button><button>Ливень</button></div><button id=mist>Туман</button><button id=lite>Графика · Высокая</button></div>
+<div id=settings><div id=modes><button>После дождя</button><button class=on>Закат</button><button>Ливень</button></div><button id=mist>Туман</button><button id=lite>Графика · Высокая</button><button id=sharp hidden>4K</button></div>
 <div class=actions><button class=on id=go>В БОЙ　→</button><button id=help>Управление</button></div>
 </section>
 <div id=guide hidden><div><h2>Управление</h2>

@@ -6,7 +6,7 @@ info={
  'CFBundleName':'NorthCape','CFBundleDisplayName':'Северный мыс','CFBundleExecutable':'NorthCape',
  'CFBundleIdentifier':'com.percenthydromancer.northcape','CFBundlePackageType':'APPL',
  'CFBundleDevelopmentRegion':'ru','CFBundleInfoDictionaryVersion':'6.0',
- 'CFBundleSupportedPlatforms':['iPhoneOS'],'CFBundleVersion':'6','CFBundleShortVersionString':'0.6.0',
+ 'CFBundleSupportedPlatforms':['iPhoneOS'],'CFBundleVersion':'7','CFBundleShortVersionString':'0.7.0',
  'LSRequiresIPhoneOS':True,'UIRequiredDeviceCapabilities':['arm64'],'MinimumOSVersion':'16.0',
  'UISupportedInterfaceOrientations':['UIInterfaceOrientationLandscapeRight','UIInterfaceOrientationLandscapeLeft'],
  'UIRequiresFullScreen':True,'UIDeviceFamily':[1],'UIStatusBarHidden':True,'UILaunchScreen':{},

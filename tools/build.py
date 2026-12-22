@@ -5,7 +5,7 @@ def read(n):return (root/'src'/n).read_text()
 def embed(m):
  n=m[1]
  return 'data:image/webp;base64,'+base64.b64encode((root/'assets'/(n+'.webp')).read_bytes()).decode()
-s=read('scene').replace('__RUINS__',read('ruins')).replace('//TERRAIN',read('terrain')).replace('//DETAILS',read('details')).replace('//GEAR',read('gear'))+read('drone')+read('effects')+read('motion')+read('combat')+read('sim')
+s=read('scene').replace('//ANATOMY',read('anatomy')).replace('__RUINS__',read('ruins')).replace('//TERRAIN',read('terrain')).replace('//DETAILS',read('details')).replace('//GEAR',read('gear'))+read('drone')+read('effects')+read('motion')+read('combat')+read('sim')
 s=s.replace('//DISTRICTS',read('districts')).replace('//TILES',read('tiles'))+read('controller')+read('hd')+read('end')
 (root/'build').mkdir(exist_ok=True)
 (root/'build/check.js').write_text('function startCape(){'+s.split('</script>')[0])
@@ -15,8 +15,8 @@ ui=read('ui').replace('__WARN__',read('warn')).replace('__THREE__',(root/'assets
 # Classic scripts work offline, including from file URLs in WKWebView.
 out=root/'build/HD'
 (out/'hd').mkdir(parents=True,exist_ok=True)
-(out/'index.html').write_text((root/'index.html').read_text().replace('const hasHD=false','const hasHD=true').replace('Графика · Высокая','Графика · HD'))
-for asset in sorted((root/'hd').glob('*')):
+(out/'index.html').write_text((root/'index.html').read_text().replace('const hasHD=false','const hasHD=true').replace('Графика · Высокая','Графика · HD').replace('const ultraPack=false','const ultraPack='+('true' if (root/'ultra').exists() else 'false')))
+for asset in sorted((root/'hd').glob('*'))+sorted((root/'ultra').glob('*.jpg')):
  if asset.suffix not in {'.jpg','.wav'}:continue
  dest=out/'hd'/(asset.stem+'.js')
  if dest.exists() and dest.stat().st_mtime>max(asset.stat().st_mtime,Path(__file__).stat().st_mtime):continue

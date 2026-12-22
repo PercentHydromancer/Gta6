@@ -1,4 +1,33 @@
 const hasHD=false
+const ultraPack=false
+const online4K=false
+let highRes=false
+const sharp=document.getElementById('sharp')
+if(online4K)sharp.textContent='4K ↓'
+sharp.hidden=!ultraPack||R.capabilities.maxTextureSize<4096
+sharp.onclick=()=>{
+ if(lightMode)lite.click()
+ highRes=!highRes;failedHD.clear();sharp.classList.toggle('on',highRes)
+ sharp.textContent=highRes?'4K ✓':'4K'
+ lastZone=''
+}
+const detailNames={uniform:'denim_fabric',gloves:'fabric_leather_01',hardware:'metal_plate'}
+const details={}
+for(let k in detailNames){details[k+'Tex']={value:neutral};details[k+'Relief']={value:neutral}}
+let focusMaterial='',wantedFocus='',focusSince=0
+function chooseDetail(zone,x,z){
+ if(!highRes||lightMode)return ''
+ const near=allRoads(x,z)
+ if(near<3.3)return 'lane'
+ if(near<5.4)return 'shingleMap'
+ if(trenches.some(([a,b,n])=>abs(a-x)<3&&abs(z-b)<n+3))return 'timber'
+ if(houses.some(([a,b])=>abs(a-x)<12&&abs(b-z)<12))return ({port:'brick',airstrip:'paint',hills:'siding',village:'wall',fort:'tile'})[zone]
+ if(airMode)return zone==='hills'?'roof':zone==='village'?'roof':'leaf'
+ if(zone==='port')return x>263?'concrete':'iron'
+ if(zone==='airstrip')return 'iron'
+ if(zone==='fort'||zone==='hills')return 'rock'
+ return z<40?'soil':'leaf'
+}
 const catalog={lane:'asphalt_02',leaf:'grass_ground',soil:'brown_mud_02',shingleMap:'gravel_ground_01',wall:'rough_plaster_03',siding:'weathered_plank_siding',roof:'roof_slates_02',tile:'clay_roof_tiles',timber:'weathered_planks',rock:'rocky_terrain_02',paint:'distressed_painted_planks',iron:'rusty_metal_02',concrete:'cracked_concrete',brick:'red_brick'}
 const originals={lane:asphalt,leaf:grass,soil:mud,shingleMap:gravel}
 for(let n in catalog)if(mats[n])originals[n]=mats[n].map
@@ -14,7 +43,10 @@ function resource(name){
 }
 function switchMaps(n,pair){
  const [color,bump]=pair||[originals[n],neutral]
- if(mats[n]){
+ if(detailNames[n]){
+ details[n+'Tex'].value=pair?color:neutral
+ details[n+'Relief'].value=bump
+ }else if(mats[n]){
   const m=mats[n];m.map=color;m.normalMap=pair?bump:null;m.normalScale.set(.66,.66);m.needsUpdate=true
  }else{
   if(n==='leaf')terrain.map=color
@@ -24,18 +56,36 @@ function switchMaps(n,pair){
  if(pair)activeHD.set(n,pair)
  else{for(const t of activeHD.get(n))t.dispose();activeHD.delete(n)}
 }
+async function decodeMap(name,side){
+ let blob
+ if(online4K&&name.endsWith('_4k')){
+ const response=await fetch('https://raw.githubusercontent.com/PercentHydromancer/Gta6/v0.7.0/ultra/'+name+'.jpg',{credentials:'omit'})
+ if(!response.ok)throw Error('4K '+response.status)
+ blob=await response.blob()
+ }else{
+ let src=await resource(name)
+ const raw=atob(src);src=null
+ const bytes=new Uint8Array(raw.length)
+ for(let i=0;i<bytes.length;i++)bytes[i]=raw.charCodeAt(i)
+ blob=new Blob([bytes],{type:'image/jpeg'})
+ }
+ if(window.createImageBitmap){
+ try{return await createImageBitmap(blob,{resizeWidth:side,resizeHeight:side,imageOrientation:'flipY',premultiplyAlpha:'none'})}catch{}
+ }
+ const im=new Image,url=URL.createObjectURL(blob)
+ try{im.src=url;await im.decode();return im}finally{URL.revokeObjectURL(url)}
+}
 async function loadMaterial(n){
- const pair=[]
+ const pair=[],special=detailNames[n],large=special||n===focusMaterial
+ pair.large=!!large
  try{
  for(let kind of ['diff','nor_gl']){
-  const data=await resource(catalog[n]+'_'+kind+'_2k')
-  const im=new Image
-  im.src='data:image/jpeg;base64,'+data
-  await im.decode()
+  const im=await decodeMap((special||catalog[n])+'_'+kind+(large?'_4k':'_2k'),special?1024:large?4096:2048)
   let tex=new T.Texture(im)
-  if(kind==='diff')tex.colorSpace=T.SRGBColorSpace
+  tex.addEventListener('dispose',()=>im.close?.())
+  if(kind==='diff'&&!special)tex.colorSpace=T.SRGBColorSpace
   tex.wrapS=tex.wrapT=T.RepeatWrapping;tex.anisotropy=4
-  const base=originals[n];tex.center.copy(base.center);tex.rotation=base.rotation;tex.repeat.copy(base.repeat)
+  const base=originals[n];if(base){tex.center.copy(base.center);tex.rotation=base.rotation;tex.repeat.copy(base.repeat)}
   tex.needsUpdate=true;pair.push(tex)
  }
  if(desired.includes(n))switchMaps(n,pair)
@@ -64,10 +114,15 @@ function updateHD(){
  checkHD=time+.2
  let x=C.position.x,z=C.position.z
  let zone=lightMode?'lite':x>125?(z<80?'port':'airstrip'):x< -100?'fort':z<0?'hills':'village'
- if(zone!==lastZone){
+ const next=chooseDetail(zone,x,z)
+ if(next!==wantedFocus){wantedFocus=next;focusSince=time}
+ if(zone!==lastZone||time-focusSince>1.8&&focusMaterial!==next){
+  focusMaterial=next
   lastZone=zone
   const extra={port:['iron','concrete','brick'],airstrip:['iron','paint','timber'],fort:['rock','timber','tile'],hills:['siding','rock','roof'],village:['wall','roof','timber']}
-  desired=lightMode?[]:['lane','leaf','shingleMap','soil',...extra[zone]]
+  desired=lightMode?[]:['lane','leaf','shingleMap','soil',...extra[zone],...(highRes?Object.keys(detailNames):[])]
+  if(focusMaterial&&!desired.includes(focusMaterial))desired.push(focusMaterial)
+  for(let n of activeHD.keys())if(!detailNames[n]&&activeHD.get(n).large!==(n===focusMaterial))switchMaps(n,null)
   for(let n of activeHD.keys())if(!desired.includes(n))switchMaps(n,null)
   if(lightMode)fadeBed()
  }
@@ -77,5 +132,7 @@ function updateHD(){
  let name=sound?bed:desired.find(n=>!activeHD.has(n)&&!failedHD.has(n))
  if(!name)return
  busy=true
- ;(sound?loadBed(name):loadMaterial(name)).catch(e=>{failedHD.add(name);console.warn('HD',name,e)}).finally(()=>busy=false)
+ ;(sound?loadBed(name):loadMaterial(name)).catch(e=>{if(highRes&&!sound){sharp.onclick();sharp.textContent='4K ↻';notifyPilot('4K недоступно · включено HD')}
+ else failedHD.add(name)
+ console.warn('HD',name,e)}).finally(()=>busy=false)
 }

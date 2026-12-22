@@ -35,7 +35,7 @@ function startFall(a,dx,dz){
  for(let [i,j] of [[2,5],[8,11],[2,11],[5,8],[2,8],[5,11]])bind(i,j)
  const head=node(o.localToWorld(new V(0,1.71,-.112)),.177,1.22)
  for(let j of [hip,neck,8,11])bind(head,j)
- const torso=o.children[0];torso.children[0].position.y=-.953
+ const torso=o.children[0];for(let part of torso.children)part.position.y-=.953
  o.position.set(0,0,0);o.rotation.set(0,0,0)
  falling.push({a,nodes,links,parts,torso,right,at:clock,remainder:0})
 }

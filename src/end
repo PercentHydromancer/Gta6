@@ -63,18 +63,30 @@ a.tag.visible=!menuMode&&a.a.visible&&(a.ally||a.seen>clock||d<33&&clear(p,a))
 a.beam.visible=false
 if(!a.a.visible||animateBody(a,h,d))continue
 let moving=live&&hypot(a.x-a.ox,a.z-a.oz)>.004
-a.step+=dt*9
+if(moving)a.step+=dt*min(11,3.8+hypot(a.x-a.ox,a.z-a.oz)*1.3/max(.001,dt))
+let sway=.004*sin(time*2.7+a.x)+(moving?.017*sin(a.step*2):0)
+a.a.children[0].children[1].rotation.set(sway*3,a.target?-.055:.22*sin(.85*time+a.z),.027*sin(a.step))
+holdRifle(a.a,sway,max(0,a.burst||0)*.32)
 let b=a.target&&a.target.hp>0?a.target:a.ally?null:p
 a.a.rotation.y=b?Math.atan2(a.x-b.x,a.z-b.z):yaw
-a.a.children[1].rotation.x=moving?sin(a.step)*.49:.19
-a.a.children[2].rotation.x=-a.a.children[1].rotation.x
+const qLeg=a.a.rotation.y,dx=a.x-a.ox,dz=a.z-a.oz
+const gait=moving?min(1,hypot(dx,dz)/max(.001,dt*3.1)):0
+const dir=moving?Math.atan2(-dx,-dz)-qLeg:0
+const hips=h-.032-gait*(.019-.018*cos(a.step*2))
 for(let j of [1,2]){
- let leg=a.a.children[j]
- leg.rotation.x+=.12
- leg.children[1].rotation.x=moving?-.11-.76*max(0,(j===1?1:-1)*cos(a.step)):-.19
+ let leg=a.a.children[j],phase=a.step+(j-1)*Math.PI
+ let stride=.237*gait*sin(phase),lift=.134*gait*max(0,cos(phase))
+ let forward=stride*cos(dir)+(j===1?.085:-.085)*(1-gait)
+ let side=-stride*sin(dir)+(j===1?-.039:.039)
+ let x=a.x+(leg.position.x+side)*cos(qLeg)-forward*sin(qLeg)
+ let z=a.z-(leg.position.x+side)*sin(qLeg)-forward*cos(qLeg)
+ let reach=max(.51,hips+.953-ground(x,z)-.079-lift)
+ let knee=2*Math.acos(min(1,hypot(forward,reach,side)/.88))
+ leg.rotation.set(Math.atan2(forward,reach)+knee*.5,0,Math.atan2(side,reach),'ZXY')
+ leg.children[1].rotation.x=-knee
 }
-a.a.children[0].rotation.x=.013*sin(time*2.7+a.x)
-a.a.position.set(a.x,h+(moving?.034*abs(sin(a.step)):0),a.z);a.tag.scale.setScalar(airMode?3.5:1);a.tag.position.set(a.x,h+2.17,a.z);let q=a.a.rotation.y
+a.a.children[0].rotation.x=.013*sin(time*2.7+a.x)-gait*.043
+a.a.position.set(a.x,hips,a.z);a.tag.scale.setScalar(airMode?3.5:1);a.tag.position.set(a.x,h+2.17,a.z);let q=a.a.rotation.y
 if(a.burst>0){a.burst-=dt;a.beam.visible=true;a.beam.position.set(a.x-sin(q)*1.13,h+1.452,a.z-cos(q)*1.13)}
 a.shade.rotation.x=-1.571-Math.atan(ground(a.x,a.z+.5)-ground(a.x,a.z-.5))
 a.shade.rotation.y=Math.atan(ground(a.x+.5,a.z)-ground(a.x-.5,a.z))
@@ -83,7 +95,7 @@ streamLand();updateHD();for(let mt of ridge){mt.userData.mesh.position.set(C.pos
 for(let [o,r] of tiles)o.visible=!(lightMode&&o.geometry===blade)&&C.position.distanceTo(o.boundingSphere.center)<(lightMode?r*.59:r)+o.boundingSphere.radius;weather(dt);shadeWorld();display();requestAnimationFrame(frame)}
 frame(0)
 }
-</script><!-- CC0 scenery textures from Poly Haven: Kloofendal 48d Partly Cloudy PureSky, Weathered Planks, Rough Plaster 03, Grass Ground, Brown Mud 02, Asphalt 02, Gravel Ground 01, Clay Roof Tiles, Roof Slates 02, Weathered Plank Siding, Rocky Terrain 02, Rusty Metal 02, Cracked Concrete, Red Brick, Distressed Painted Planks.
+</script><!-- CC0 scenery textures from Poly Haven: Kloofendal 48d Partly Cloudy PureSky, Weathered Planks, Rough Plaster 03, Grass Ground, Brown Mud 02, Asphalt 02, Gravel Ground 01, Clay Roof Tiles, Roof Slates 02, Weathered Plank Siding, Denim Fabric, Fabric Leather 01, Metal Plate, Rocky Terrain 02, Rusty Metal 02, Cracked Concrete, Red Brick, Distressed Painted Planks.
 Three.js Copyright 2010-2023 Three.js Authors
 Permission is hereby granted, free of charge, to any person obtaining a copy of this software and associated documentation files (the "Software"), to deal in the Software without restriction, including without limitation the rights to use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies of the Software, and to permit persons to whom the Software is furnished to do so, subject to the following conditions:
 The above copyright notice and this permission notice shall be included in all copies or substantial portions of the Software.
