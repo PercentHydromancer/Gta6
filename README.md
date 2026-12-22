@@ -2,6 +2,11 @@
 
 Оригинальный тактический шутер от первого лица для браузера и iPhone. В игре есть кровь, вооружённые столкновения, громкие звуки и яркие вспышки.
 
+## Скачать 0.5
+
+* [NorthCape-unsigned.ipa для iPhone](https://github.com/PercentHydromancer/Gta6/raw/refs/heads/main/downloads/NorthCape-unsigned.ipa) · без подписи
+* [Игра в ZIP для браузера](https://github.com/PercentHydromancer/Gta6/raw/refs/heads/main/downloads/NorthCape-web.zip) · распакуйте и откройте index.html
+
 ## Запуск
 
 Скачайте [index.html](https://raw.githubusercontent.com/PercentHydromancer/Gta6/main/index.html) и откройте его в браузере с WebGL 2. Звуки синтезируются на устройстве. После загрузки игре не требуется сеть. Предпросмотр файла в приложении «Файлы» на iPhone может не выполнять JavaScript.
