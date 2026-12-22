@@ -7,8 +7,8 @@ length=sr*duration
 tau=2*np.pi
 # Village, relay, mill, fort, rail, airfield, yard, grain, outpost, pit, cape
 sites=['village','relay','mill','fort','rail','airfield','yard','grain','outpost','pit','cape']
-def render(site,part):
- rng=np.random.default_rng(97091+site*57+part)
+def render(site,part,variation=0):
+ rng=np.random.default_rng(97091+site*57+part+variation*349)
  def air(n,period):
   size=1+n//period
   u=rng.standard_normal(size+1).astype('f')
