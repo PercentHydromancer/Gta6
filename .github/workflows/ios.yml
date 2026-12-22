@@ -1,0 +1,21 @@
+name: Build North Cape for iPhone
+on: workflow_dispatch
+permissions:
+  contents: read
+jobs:
+  ios:
+    runs-on: macos-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: bash tools/build-ios.sh
+      - run: |
+          file build/NorthCape
+          unzip -t NorthCape-unsigned.ipa
+      - uses: actions/upload-artifact@v4
+        with:
+          name: NorthCape-iPhone
+          path: NorthCape-unsigned.ipa
+          if-no-files-found: error
