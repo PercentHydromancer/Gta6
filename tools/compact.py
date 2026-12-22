@@ -1,21 +1,17 @@
-"""Optional distribution build for hosts limiting individual uploads to 100 MiB.
-Use the same game, but encode the three soundscapes as stereo AAC-LC.
-"""
-import base64, subprocess, zipfile
+"""Refresh the offline HD client, retaining the AAC beds from the 0.8 build."""
+import zipfile,plistlib
 from pathlib import Path
 root=Path(__file__).resolve().parents[1]
-output=root/'downloads/NorthCape-08.ipa'
-with zipfile.ZipFile(root/'NorthCape-unsigned.ipa') as source,zipfile.ZipFile(output,'w') as archive:
+output=root/'downloads/NorthCape-09.ipa'
+with zipfile.ZipFile(root/'downloads/NorthCape-08.ipa') as source,zipfile.ZipFile(output,'w') as archive:
  for meta in source.infolist():
   name=Path(meta.filename)
-  sound=root/'hd'/(name.stem+'.wav')
-  if name.stem.endswith('_4k'):continue
   if name.name=='index.html':
-   data=source.read(meta).replace(b'const online4K=false',b'const online4K=true')
-  elif sound.exists() and name.suffix=='.js':
-   track=root/'build'/(name.stem+'.m4a')
-   subprocess.run(['ffmpeg','-v','error','-y','-i',str(sound),'-c:a','aac','-b:a','420k','-movflags','+faststart',str(track)],check=True)
-   data=b'window.capeAsset("'+base64.b64encode(track.read_bytes())+b'");'
+   data=(root/'build/HD/index.html').read_bytes().replace(b'const online4K=false',b'const online4K=true')
+  elif name.name=='Info.plist':
+   info=plistlib.loads(source.read(meta))
+   info.update(CFBundleVersion='9',CFBundleShortVersionString='0.9.0')
+   data=plistlib.dumps(info)
   else:data=source.read(meta)
   archive.writestr(meta,data,zipfile.ZIP_DEFLATED,compresslevel=5)
 print(output.stat().st_size)

@@ -1,0 +1,90 @@
+// Compact indexed MakeHuman hm08 head (CC0). All measurements are in metres.
+const headSource=Uint8Array.from(atob('__HEAD__'),c=>c.charCodeAt(0)).buffer
+function humanFace(v,ally){
+ const count=new DataView(headSource).getUint32(0,true),raw=new Int16Array(headSource,4,count)
+ const indices=new Uint16Array(headSource,4+count*2)
+ const geom=new T.BufferGeometry,points=[],colors=[]
+ const base=new T.Color([0xc68966,0xae795a,0xb87957,0x985d41,0xcd926d,0xb87b58][v+3*Number(ally)])
+ for(let i=0;i<count;i+=3){
+  let x=raw[i]/10000,y=raw[i+1]/10000,z=raw[i+2]/10000
+  const jaw=sm((-y-.29)*2),lip=sm(1-abs(y+.69)*10)*sm(1-abs(x)*3.92)*sm((-z-.76)*8)
+  const stubble=sm((-y-.56+abs(x)*.27)*5)*sm((-z+.06)*3)*(v===0?.61:.37)
+  const temple=sm((abs(x)-.45)*4)*sm((y+.18)*5)
+  const shade=(1-stubble)*(1-.67*temple)*(1-.35*sm((y+.18)*3.4))*(.97+.043*sin(x*230+y*455))
+  const color=base.clone().multiplyScalar(shade).lerp(new T.Color(0x8e5040),lip*.81)
+  const nostrils=sm(1-abs(abs(x)-.089)*16)*sm(1-abs(y+.467)*24)*sm((-z-.92)*12)
+  color.multiplyScalar((1-.83*nostrils)*(1-.48*sm(1-abs(y+.685)*49)*lip))
+  colors.push(color.r,color.g,color.b)
+  points.push(x*(.116+v*.003)*(1+jaw*(v===0?.19:.11)),y*.111-.031,z*.116-.004)
+ }
+ geom.setAttribute('position',new T.Float32BufferAttribute(points,3))
+ geom.setAttribute('color',new T.Float32BufferAttribute(colors,3))
+ geom.setIndex(new T.BufferAttribute(indices,1));geom.computeVertexNormals()
+ const face=new T.Mesh(geom,new T.MeshStandardMaterial({vertexColors:true,roughness:.77}))
+ face.name='face'
+ return face
+}
+// Soft seams around pockets and fabric edges, keeping flat equipment panels flat.
+const seamCache=new Map
+function soften(w,h,d){
+ let r=min(.023,min(w,h,d)*.31),key=[w,h,d].join('/')
+ if(seamCache.has(key))return seamCache.get(key)
+ let box=new T.BoxGeometry(1,1,1,4,4,4),p=box.attributes.position,n=box.attributes.normal
+ const dims=[w,h,d]
+ for(let i=0;i<p.count;i++){
+  let q=new V().fromBufferAttribute(p,i),delta=new V
+  for(let k=0;k<3;k++){
+   let a=q.getComponent(k),b=dims[k],s=Math.sign(a)
+   q.setComponent(k,s*(a===0?0:b*.5-r))
+   delta.setComponent(k,abs(a)===.5?s:0)
+  }
+  delta.normalize();q.addScaledVector(delta,r)
+  p.setXYZ(i,q.x/w,q.y/h,q.z/d);n.setXYZ(i,delta.x*w,delta.y*h,delta.z*d)
+ }
+ seamCache.set(key,box);return box
+}
+function tailor(group){
+ for(let o of group.children){
+ const {x,y,z}=o.scale
+ if(o.geometry===cube&&min(x,y,z)>.024&&max(x,y,z)>.068)o.geometry=soften(x,y,z)
+ }
+}
+function headGear(cloth,vest,patch,variant,ally){
+ const h=new T.Group,add=(...args)=>piece(h,...args)
+ // Helmet rim, curved shell, webbing and rear counterweight
+ sculpt(h,cloth,[[-.006,.115,.137],[.011,.122,.144],[.049,.113,.138],[.078,.099,.123],[.095,.072,.091],[.106,.035,.053],[.108,.012,.014]],24,.94)
+ sculpt(h,0x282921,[[-.012,.118,.143,-.004],[.002,.122,.148,-.005],[.009,.12,.145,-.004]],24,.95)
+ sculpt(h,vest,[[.014,.121,.146],[.029,.12,.144]],24,.95)
+ add(0,.028,.147,.098,.064,.031,strap)
+ add(0,.03,.164,.064,.022,.009,patch)
+ add(0,.036,-.146,.062,.077,.014,black,cube,-.17)
+ add(0,.04,-.157,.039,.056,.014,steel)
+ for(let s of [-1,1]){
+  add(.019*s,.043,-.167,.006,.046,.008,0x161919)
+  add(.112*s,.019,.006,.016,.036,.127,strap)
+  for(let k=0;k<5;k++)add(.121*s,.017,-.04+.021*k,.007,.014,.009,steel)
+  // Headset, chin straps, curved ballistic eyewear
+  add(.096*s,-.056,.006,.049,.123,.087,black,ball)
+  add(.111*s,-.054,.004,.035,.096,.075,vest,ball)
+  add(.109*s,-.019,.029,.014,.085,.013,black,cube,-.37)
+  add(.075*s,-.099,-.042,.014,.122,.022,strap,cube,.68,0,-.4*s)
+  add(.049*s,-.142,-.078,.015,.072,.019,black,cube,.73,0,-.44*s)
+  add(.082*s,-.039,-.059,.016,.022,.108,black,cube,0,-.22*s)
+  add(.042*s,-.033,-.099,.094,.049,.034,black,ball,0,-.235*s)
+  add(.042*s,-.033,-.107,.085,.042,.032,variant===1?0x493321:0x21343a,ball,0,-.235*s)
+  add(.038*s,-.024,-.123,.045,.003,.004,0x93b4ba,ball,0,-.226*s)
+  if(variant===1)add(s*.077,.069,.012,.026,.038,.131,strap)
+ }
+ add(0,-.032,-.117,.025,.011,.018,black)
+ add(0,.069,-.118,.041,.05,.028,strap,cube,-.35)
+ for(let i=0;i<3;i++)add(0,.054+i*.009,-.163,.033,.004,.011,black)
+ add(0,.011,-.15,.093,.009,.009,strap)
+ add(-.089,-.096,-.062,.008,.009,.148,black,cube,.39,.34)
+ add(-.055,-.122,-.13,.041,.023,.023,0x262728,ball)
+ if(variant===1){
+  sculpt(h,0x373934,[[-.176,.059,.064,-.028],[-.142,.077,.084,-.033],[-.101,.084,.103,-.029],[-.08,.083,.097,-.03]],20,.9)
+  for(let k=0;k<4;k++)add(0,-.093-k*.009,-.132+k*.002,.048,.004,.004,black)
+ }
+ tailor(h);join(h);h.add(humanFace(variant,ally))
+ h.name='helmet';h.position.set(0,1.702,-.068);return h
+}

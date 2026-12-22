@@ -23,20 +23,29 @@
 </style>
 <canvas id=view></canvas><div id=veil></div><main id=hud hidden><canvas id=map width=420 height=420></canvas><div id=task></div><button id=uav aria-label="Дрон, клавиша Q">Дрон</button><div id=alertBox hidden></div><button id=fpv>FPV  ·  V</button><div id=tele><span id=altitude></span><i></i></div><button id=raiseCam>+ 4 м</button><button id=lowerCam>− 4 м</button><button id=pause aria-label="Пауза"></button><div id=cross>+</div><div id=msg></div>
 <button id=take hidden>Взять в плен</button><button id=aim aria-label="Прицел"></button><button id=sprint aria-label="Бег"></button><div id=pad><div id=dot></div></div><button id=fire aria-label="Огонь"></button>
-<div id=stats><span id=life></span><span id=captives></span><i><b id=bar></b></i><button id=heal></button></div><div id=belt><button>АКР</button><button>ПМ</button><button>Нож</button></div><div id=ammo><div id=count></div><button id=reload>Зарядить</button></div></main>
+<button id=leftFire aria-label="Огонь слева"></button><button id=crouch aria-label="Присесть"></button><button id=prone aria-label="Лечь"></button>
+<div id=stats><span id=life>100</span><span id=captives></span><i><b id=bar></b></i></div>
+<button id=heal aria-label="Аптечка"></button><div id=belt><button aria-label="АКР"></button><button aria-label="ПМ"></button><button aria-label="Нож"></button></div><div id=ammo><div id=count></div></div><button id=reload aria-label="Перезарядить"></button>
+<div id=editBar hidden><button id=restore>Сбросить</button><button class=on id=saveHud>Готово</button></div></main>
 <section id=menu inert>
-<div class=brand><svg width="37" height="37" viewBox="0 0 42 42" fill="none" stroke="#ffca70" stroke-width="2.5"><path d="M3 11 21 3l18 8v17L21 39 3 28zM9 26 21 9l12 17M9 31l12-9 12 9M21 7v14"/></svg> СЕВЕРНЫЙ МЫС <span>08</span></div>
+<div class=brand><svg width="37" height="37" viewBox="0 0 42 42" fill="none" stroke="#ffca70" stroke-width="2.5"><path d="M3 11 21 3l18 8v17L21 39 3 28zM9 26 21 9l12 17M9 31l12-9 12 9M21 7v14"/></svg> СЕВЕРНЫЙ МЫС <span>09</span></div>
 <h1 id=heading>ЛИНИЯ ОГНЯ</h1>
 <p id=brief>11 рубежей от посёлка до маяка. Обезвредь патруль и подойди к флагу. Голубым отмечен твой отряд.</p>
 <div id=settings><div id=modes><button>После дождя</button><button class=on>Закат</button><button>Ливень</button></div><button id=mist>Туман</button><button id=lite>Графика · Высокая</button><button id=sharp hidden>4K</button></div>
 <div class=actions><button class=on id=go>В БОЙ　→</button><button id=help>Управление</button></div>
 </section>
 <div id=guide hidden><div><h2>Управление</h2>
-<p>Веди пальцем слева, чтобы идти. Справа меняй направление взгляда. Удерживай 🔥 для очереди и веди по кнопке для наводки. 🎯 включает прицел, 🏃 — бег. Нажми на мини-карту, чтобы развернуть её.</p>
+<div id=adjust>
+<label>Чувствительность<input id=sens type=range min=35 max=190 value=100></label>
+<label>Размер кнопок<input id=scaleHud type=range min=80 max=125 value=100></label>
+<label>Видимость кнопок<input id=alphaHud type=range min=30 max=100 value=94></label>
+<button id=moveHud>Расставить кнопки</button></div>
+<p>Двигайся левым стиком. Для спринта потяни его вверх до упора. Веди пальцем по свободной части экрана для обзора. Обе кнопки с пулей позволяют вести огонь и менять направление стрельбы одновременно.</p>
+<p>Справа под прицелом находятся кнопки приседа и стрельбы лёжа. Повторное нажатие возвращает в стойку. Для смены оружия коснись его силуэта внизу.</p>
 <p>Нажми «Дрон» для разведки. Кнопка FPV или V переключает пульт и полный экран. Лети над врагами, чтобы отметить их на 14 секунд. Боец остаётся на месте. При ранении или разряде батареи камера вернётся к нему.</p>
 <p>Наведи прицел на противника ближе 11 м и нажми «Сдаться!» или F. Когда боец бросит оружие и опустится на колени, подойди на 3 м и нажми F ещё раз. Белая метка означает сдачу.</p>
 <p>Красный дрон атакует после предупреждения. Его можно сбить или укрыться от него за зданием.</p>
-<p><strong>ПК</strong>　WASD · Shift — бег · Мышь — обзор, огонь и прицел · 1–3 — оружие · R — перезарядка · H — аптечка · M — карта · Q — дрон · E / C — высота · Esc — пауза</p>
+<p><strong>ПК</strong>　WASD · Shift — бег · X — присед · Z — лечь · Мышь — обзор, огонь и прицел · 1–3 — оружие · R — перезарядка · H — аптечка · M — карта · Q — дрон · E / C — высота · Esc — пауза</p>
 <button class=on id=closeHelp>Понятно</button></div></div>
 __WARN__<script>__THREE__</script><script>
 function startCape(){

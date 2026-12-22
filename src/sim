@@ -23,22 +23,28 @@ if(target){damageAt(target,bodyHit,weapon);hit=.18}
 }
 function end(title,desc){live=false;held=false;keys={};mx=mz=0;document.exitPointerLock?.();hud.hidden=true;menu.hidden=false;settings.hidden=help.hidden=true;heading.textContent=title;brief.textContent=desc;go.textContent='ЗАНОВО';go.onclick=()=>location.reload();audio?.suspend()}
 function update(dt){
-let f=(keys.KeyW||0)-(keys.KeyS||0)-mz,l=(keys.KeyD||0)-(keys.KeyA||0)+mx,s=dt*(ads?2.5:keys.ShiftLeft||run?7.8:4.7)/max(1,hypot(f,l))
+let f=(keys.KeyW||0)-(keys.KeyS||0)-mz,l=(keys.KeyD||0)-(keys.KeyA||0)+mx
+const sprinting=!stance&&!ads&&(keys.ShiftLeft||run||accelerating)
+const speed=stance===2?1.1:stance===1?2.12:ads?2.5:sprinting?7.8:4.7
+eyeHeight+=([1.62,1.06,.46][stance]-eyeHeight)*(1-Math.exp(-dt*10))
+const moveBlend=1-Math.exp(-dt*17),norm=speed/max(1,hypot(f,l))
+walkF+=(f*norm-walkF)*moveBlend;walkL+=(l*norm-walkL)*moveBlend
 let before=p.hp
 updateFlight(dt,f,l)
 if(airMode)airYaw+=((keys.ArrowLeft||0)-(keys.ArrowRight||0))*dt*2
 else{
 yaw+=((keys.ArrowLeft||0)-(keys.ArrowRight||0))*dt*2
 let prevStep=Math.floor(walk/4.2)
-walk+=dt*min(1,hypot(f,l))*(keys.ShiftLeft||run?15:10)
+walk+=dt*min(1,hypot(walkF,walkL)/2)*(stance===2?4:stance?7:sprinting?15:10)
 if(Math.floor(walk/4.2)!==prevStep){footfall(prevStep)}
-move(p,s*(l*cos(yaw)-f*sin(yaw)),s*(-f*cos(yaw)-l*sin(yaw)))
+move(p,dt*(walkL*cos(yaw)-walkF*sin(yaw)),dt*(-walkF*cos(yaw)-walkL*sin(yaw)))
 }
 for(let a of fires)if(dist(p,a)<1.1){p.hp-=dt*22;hurt=.22}
 if(timer){let old=timer;timer=max(0,timer-dt);if(old>.46&&timer<=.46){slideSound()}if(!timer){mag[weapon]=capacity[weapon];contact(350,.107,.37);slideSound()}}
 cd-=dt;hit-=dt;hurt-=dt;flash-=dt
 if(held&&!airMode)shoot()
-if(!airMode&&flash>0&&weapon<2)pitch=min(1,pitch+dt*(weapon?.104:.061)*(ads?.65:1))
+if(!mag[weapon]&&!timer&&weapon<2&&cd<=0)loadGun()
+if(!airMode&&flash>0&&weapon<2)pitch=min(1,pitch+dt*(weapon?.104:.061)*(ads?.65:1)*(1-stance*.21))
 for(let a of units){
 if(a.hp<=0||a.state)continue
 a.cd-=dt;a.ox=a.x;a.oz=a.z
@@ -52,10 +58,10 @@ move(a,(tx-a.x)*strideTime*1.6,(tz-a.z)*strideTime*1.6)
 }else if(d<23&&d>3)move(a,strideTime*sin(time+a.z)*.65,strideTime*(p.z-a.z)/d*.48)
 if(a.limp&&d<=3&&!a.ally)move(a,.19*dt*sin(time),.19*dt*cos(time))
 if(a.cd<=0){
-let b=(a.ally?units.filter(o=>!o.ally):[p,...units.filter(o=>o.ally)]).filter(o=>o.hp>0&&!o.state&&dist(a,o)<(a.ally?21:23)&&clear(a,o)).sort((u,v)=>dist(a,u)-dist(a,v))[0]
+let b=(a.ally?units.filter(o=>!o.ally):[p,...units.filter(o=>o.ally)]).filter(o=>o.hp>0&&!o.state&&dist(a,o)<(a.ally?21:23)&&(o===p?clear(a,o,ground(a.x,a.z)+1.45,ground(p.x,p.z)+eyeHeight-.1):clear(a,o))).sort((u,v)=>dist(a,u)-dist(a,v))[0]
 a.cd=b?(a.ally?1.35:1.7)+rand():.34
 if(b){a.target=b;shotSound(0,d,Math.sin(yaw-Math.atan2(p.x-a.x,p.z-a.z)));a.burst=.12;if(rand()<(a.weakArm?.39:.74)){if(b===p){b.hp-=7;hurt=.38}else hurtUnit(b,a.ally?25:7,a)}
-let tr=new T.Line(new T.BufferGeometry().setFromPoints([a.a.position.clone().add(new V(0,1.42,0)),new V(b.x,ground(b.x,b.z)+1.2,b.z)]),new T.LineBasicMaterial({color:0xffcd6b}));S.add(tr);setTimeout(()=>{S.remove(tr);tr.geometry.dispose();tr.material.dispose()},85)}
+let tr=new T.Line(new T.BufferGeometry().setFromPoints([a.a.position.clone().add(new V(0,1.42,0)),new V(b.x,ground(b.x,b.z)+(b===p?eyeHeight-.1:1.2),b.z)]),new T.LineBasicMaterial({color:0xffcd6b}));S.add(tr);setTimeout(()=>{S.remove(tr);tr.geometry.dispose();tr.material.dispose()},85)}
 }}
 if(airMode&&p.hp<before)changeView(true)
 if(p.hp<=0)return end('ОТРЯД ОТСТУПИЛ','Используй укрытия и аптечки.')
@@ -65,13 +71,13 @@ if(stage===goals.length-1)return end('МЫС ВЗЯТ','Все рубежи по
 goal=goals[++stage];n=units.filter(a=>!a.ally&&!a.state&&a.zone===stage&&a.hp>0).length;med++;p.hp=min(100,p.hp+35)}
 let focus=airMode?eye:p
 let bearing=Math.atan2(focus.x-goal.x,focus.z-goal.z)-(airMode?airYaw:yaw)
-uav.innerHTML=(airMode?'↩ Боец':'Дрон')+'　'+Math.floor(charge)+'%'
+battery.textContent=(airMode?'Назад · ':'')+Math.floor(charge)+'%'
 altitude.textContent='ВЫСОТА '+Math.round(eye.y-g0(eye.x,eye.z))+' м   /   '+Math.round(dist(eye,p))+' м от бойца'
 alertBox.textContent=warning
 alertBox.hidden=!warning
 
 task.innerHTML=(stage+1)+' / '+goals.length+'　'+goal.name+'　'+Math.ceil(dist(focus,goal))+' м <span style="display:inline-block;color:#ffc262;transform:rotate('+(-bearing)+'rad)">↑</span><br><small>'+(n?'ЦЕЛЕЙ '+n:'К ФЛАГУ')+'　ОТРЯД '+units.filter(a=>a.ally&&a.hp>0).length+'</small>'
-life.textContent='✚ '+Math.ceil(p.hp);bar.style.width=p.hp+'%';heal.textContent='× '+med
+life.textContent='✚ '+Math.ceil(p.hp);bar.style.width=p.hp+'%';doses.textContent=med
 count.innerHTML=weapon===2?'НОЖ':'<strong>'+mag[weapon]+'</strong> / '+capacity[weapon];reload.hidden=weapon===2
 msg.textContent=timer?'ПЕРЕЗАРЯДКА '+timer.toFixed(1):!mag[weapon]?'ПУСТО • R':''
 if(noticeLeft>0&&!timer)msg.textContent=notice
@@ -101,19 +107,13 @@ heal.onclick=()=>{if(med&&p.hp<100){med--;p.hp=min(100,p.hp+50);noise(.06,.6)}}
 reload.onclick=loadGun
 Array.from(belt.children).forEach((a,i)=>a.onclick=()=>equip(i))
 go.onclick=()=>{if(menuMode){eye.x=-3.24;eye.y=ground(0,65)+3.19;eye.z=60.6;menuMode=false}live=true;menu.hidden=true;hud.hidden=false;if(matchMedia('(pointer:fine)').matches)view.requestPointerLock?.();let A=window.AudioContext||window.webkitAudioContext;if(A&&!audio){audio=new A;let o=audio.createBufferSource(),b=audio.createBuffer(1,audio.sampleRate*2,audio.sampleRate),v=b.getChannelData(0);for(let i=0;i<v.length;i++)v[i]=(rand()-.5)*.032;o.buffer=b;o.loop=true;stormGain=audio.createGain();stormGain.gain.value=[.32,.56,1.25][lightIndex];o.connect(stormGain);stormGain.connect(audio.destination);o.start()}audio?.resume()}
-pause.onclick=()=>{if(!live)return;drag=null;live=held=false;map.classList.remove('big');pad.onpointermove=null;dot.style.transform='';keys={};mx=mz=0;document.exitPointerLock?.();hud.hidden=true;menu.hidden=false;heading.textContent='ПАУЗА';go.textContent='ПРОДОЛЖИТЬ';audio?.suspend()}
+pause.onclick=()=>{if(!live)return;drag=null;ads=false;aim.classList.remove("on");live=held=false;map.classList.remove('big');stopTouch();keys={};mx=mz=0;document.exitPointerLock?.();hud.hidden=true;menu.hidden=false;heading.textContent='ПАУЗА';go.textContent='ПРОДОЛЖИТЬ';audio?.suspend()}
 onblur=()=>pause.click()
-onkeydown=e=>{if(e.code==="Escape"&&!guide.hidden){guide.hidden=true;return}if(!live)return;keys[e.code]=1;if(!e.repeat){if(e.code==='KeyQ'){changeView();return}if(airMode&&!['KeyV','KeyM','Escape','KeyE','KeyC'].includes(e.code))return;if('123'.includes(e.key))equip(+e.key-1);({KeyV:fpv,KeyF:take,KeyE:raiseCam,KeyC:lowerCam,KeyH:heal,KeyM:map,KeyR:reload,Escape:pause}[e.code])?.click()}}
+onkeydown=e=>{if(e.code==="Escape"&&!guide.hidden){guide.hidden=true;return}if(!live||!guide.hidden)return;keys[e.code]=1;if(!e.repeat){if(e.code==='KeyQ'){changeView();return}if(airMode&&!['KeyV','KeyM','Escape','KeyE','KeyC'].includes(e.code))return;if('123'.includes(e.key))equip(+e.key-1);({KeyX:crouch,KeyZ:prone,KeyV:fpv,KeyF:take,KeyE:raiseCam,KeyC:lowerCam,KeyH:heal,KeyM:map,KeyR:reload,Escape:pause}[e.code])?.click()}}
 onkeyup=e=>keys[e.code]=0
 let drag
-view.onpointerdown=e=>{view.setPointerCapture(e.pointerId);drag=[e.clientX,e.clientY];if(airMode)return;if(e.button===2){ads=true;return}if(e.pointerType==='mouse'){held=true;shoot()}}
-function look(x,y){if(airMode){stickX=Math.tanh(22*x);stickY=-Math.tanh(22*y);airYaw-=x;airPitch=max(-1.47,min(.22,airPitch-y));return}yaw-=x*(ads?.48:1);pitch=max(-1,min(1,pitch-y*(ads?.48:1)))}
+view.onpointerdown=e=>{view.setPointerCapture(e.pointerId);drag=[e.clientX,e.clientY,e.pointerId];if(airMode)return;if(e.button===2){ads=true;return}if(e.pointerType==='mouse'){held=true;shoot()}}
+function look(x,y){x*=sens.value/100;y*=sens.value/100;if(airMode){stickX=Math.tanh(22*x);stickY=-Math.tanh(22*y);airYaw-=x;airPitch=max(-1.47,min(.22,airPitch-y));return}yaw-=x*(ads?.48:1);pitch=max(-1,min(1,pitch-y*(ads?.48:1)))}
 document.onmousemove=e=>{if(live&&document.pointerLockElement)look(e.movementX*.0025,e.movementY*.0025)}
-view.onpointermove=e=>{if(drag&&!document.pointerLockElement){look((e.clientX-drag[0])*.005,(e.clientY-drag[1])*.004);drag=[e.clientX,e.clientY]}}
-view.onpointerup=view.onpointercancel=e=>{if(e.button===2)ads=false;else if(e.pointerType==="mouse")held=false;drag=null}
-let triggerPoint
-fire.onpointerdown=e=>{fire.setPointerCapture(e.pointerId);triggerPoint=[e.clientX,e.clientY];held=true;shoot()}
-fire.onpointermove=e=>{if(held&&triggerPoint){look((e.clientX-triggerPoint[0])*.003,(e.clientY-triggerPoint[1])*.003);triggerPoint=[e.clientX,e.clientY]}}
-fire.onpointerup=fire.onpointercancel=()=>held=false
-pad.onpointerdown=e=>{pad.setPointerCapture(e.pointerId);pad.onpointermove=e=>{let b=pad.getBoundingClientRect();mx=max(-1,min(1,2*(e.clientX-b.x)/b.width-1));mz=max(-1,min(1,2*(e.clientY-b.y)/b.height-1));dot.style.transform='translate('+mx*b.width*.285+'%,'+mz*b.height*.285+'%)'};pad.onpointermove(e)}
-pad.onpointerup=pad.onpointercancel=()=>{pad.onpointermove=null;mx=mz=0;dot.style.transform=''}
+view.onpointermove=e=>{if(drag?.[2]===e.pointerId&&!document.pointerLockElement){look((e.clientX-drag[0])*.005,(e.clientY-drag[1])*.004);drag=[e.clientX,e.clientY,e.pointerId]}}
+view.onpointerup=view.onpointercancel=e=>{if(e.button===2)ads=false;else if(e.pointerType==="mouse")held=false;if(drag?.[2]===e.pointerId)drag=null}

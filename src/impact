@@ -42,11 +42,12 @@ let src=audio.createBufferSource(),filter=audio.createBiquadFilter(),gain=audio.
 }
 function footfall(n){
  const d=allRoads(p.x,p.z),side=n%2?.19:-.19
+ if(stance===2){contact(960,.44,.087,'bandpass',side);contact(3100,.53,.051,'bandpass',-side);return}
  const boards=trenches.some(([x,z,k])=>abs(p.x-x)<1.5&&abs(p.z-z)<k)
  contact(boards?270:d<3?155:115,.135,.5,'lowpass',side)
  contact(boards?1420:d<3?980:3650,d<3?.1:.24,d<3?.085:.06,'bandpass',side)
  if(lightIndex===2)contact(5400,.206,.06,'bandpass',side)
- if(run||keys.ShiftLeft)contact(6800,.067,.023,'highpass',-side)
+ if((run||keys.ShiftLeft||accelerating)&&!stance)contact(6800,.067,.023,'highpass',-side)
 }
 function slideSound(){
  contact(1480,.09,.24);contact(5400,.055,.119)

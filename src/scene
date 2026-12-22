@@ -240,8 +240,11 @@ s.fragmentShader='varying vec3 modelPoint;\n'+s.fragmentShader.replace('#include
 vec3 v=modelPoint;
 vec2 uv=vec2(v.x+v.z*.68,v.y+v.z*.41);
 bool textile=vColor.r>vColor.b*1.14&&vColor.g>vColor.b*1.09&&vColor.r<.32;
-float m=sin(floor(uv.x*96.)*.57+v.z*16.)*sin(floor(uv.y*106.)*.67-v.x*18.)+sin(v.y*112.+v.z*165.)*.31+sin(v.y*331.+v.x*295.)*.12;
-if(textile)diffuseColor.rgb*=m>.47?vec3(1.38,1.31,1.19):m<-.34?vec3(.55,.55,.49):vec3(1.);
+vec2 d=uv*vec2(35.,48.);
+vec2 u=d+vec2(sin(d.y*.8+v.z*15.)+cos(d.y*2.3)*.28,cos(d.x*.6+v.y*19.))*.95;
+float m=sin(u.x*.87+u.y*.29)*sin(u.y*.94-u.x*.39)+sin(u.y*.38+u.x*1.49)*.35+sin(u.x*.23+u.y*.42)*.39;
+m+=.31*(fract(811.9*sin(dot(floor(uv*112.),vec2(54.7,31.9))))-.5);
+if(textile)diffuseColor.rgb*=m>.64?vec3(1.31,1.23,1.09):m<-.46?vec3(.59,.61,.56):m<-.21?vec3(.84,.91,.76):vec3(1.);
 vec2 microUV=uv*1.65;
 vec3 pat;vec2 relief;
 if(textile){
@@ -262,16 +265,15 @@ root.add(top)
 let cap=(x,y,z,w,h,d,col,r=0)=>piece(top,x,y,z,w,h,d,col,ball,r)
 webbing(top,cloth,vest,patch,variant)
 for(let j of [-1,1]){
- piece(top,j*.17,1.692,-.132,.025,.067,.173,black)
+
  piece(top,j*.132,1.293,.36,.027,.41,.031,0x554d39,cube,-.12)
  piece(top,j*.155,1.117,.295,.12,.19,.139,cloth,ball)
  piece(top,j*.167,1.151,.296,.111,.038,.142,strap)
  cap(j*.248,1.427,-.12,.176,.163,.223,vest)
  }
-piece(top,0,1.3,.195,.38,.48,.21,strap,cube,-.11)
-piece(top,0,1.32,.23,.35,.42,.18,vest,cube,-.11)
+sculpt(top,vest,[[1.065,.114,.075,.213],[1.11,.173,.121,.213],[1.36,.185,.121,.214],[1.46,.157,.097,.20],[1.503,.096,.074,.176]],20,.75)
 for(let j of [-1,1]){
-cap(j*.147,1.63,-.11,.081,.17,.138,strap)
+
 piece(top,j*.124,1.31,.333,.04,.39,.032,strap,cube,-.1)
 piece(top,j*.24,1.04,.015,.117,.18,.18,strap)
 let l=new T.Group;l.position.set(j*.124,.953,0);root.add(l);legs.push(l)
@@ -280,14 +282,14 @@ piece(l,j*.086,-.24,.02,.1,.189,.19,vest)
 piece(l,0,-.425,-.06,.181,.196,.146,strap,ball)
 piece(l,0,-.437,-.116,.153,.144,.062,black,ball)
 piece(l,j*.085,-.25,.02,.111,.046,.2,strap)
-join(l)
+tailor(l);join(l)
 const calf=new T.Group;calf.position.y=-.44;l.add(calf)
 sculpt(calf,cloth,[[-.364,.069,.076],[-.287,.081,.085],[-.27,.099,.103],[-.235,.088,.089],[-.16,.101,.117,.017],[-.061,.089,.092],[.047,.078,.073]],12)
 piece(calf,0,-.35,0,.187,.217,.221,black,ball)
 piece(calf,0,-.426,-.056,.194,.13,.335,black,ball)
 piece(calf,0,-.484,-.047,.182,.047,.31,0x151615)
 for(let k=0;k<4;k++)piece(calf,0,-.324-k*.024,-.103-k*.007,.115,.011,.018,0x544d3b)
-join(calf)}
+tailor(calf);join(calf)}
 for(let i=0;i<5;i++)piece(top,0,1.2+i*.045,.343,.285,.022,.02,0x665e44)
 piece(top,0,1.438,.336,.126,.068,.018,0x312f26)
 piece(top,0,1.446,.347,.094,.028,.005,patch)
@@ -313,9 +315,19 @@ for(let j of [-1,1]){
 }
 let rifle=new T.Group;root.add(rifle)
 piece(rifle,.117,1.434,-.526,.091,.121,.81,black)
-piece(rifle,.117,1.467,-.997,.042,.041,.33,steel)
+piece(rifle,.117,1.467,-.997,.04,.33,.04,steel,round,1.571)
+for(let n=0;n<4;n++)piece(rifle,.117,1.467,-1.118-n*.018,.066,.009,.066,steel,round,1.571)
+piece(rifle,.117,1.467,-1.214,.038,.012,.038,0x08090a,round,1.571)
 piece(rifle,.117,1.305,-.487,.067,.2,.11,black)
-piece(rifle,.117,1.53,-.42,.09,.092,.146,steel)
+piece(rifle,.117,1.53,-.42,.085,.146,.085,steel,round,1.571)
+piece(rifle,.117,1.53,-.452,.093,.047,.093,black,round,1.571)
+piece(rifle,.117,1.515,-.41,.063,.058,.079,black)
+piece(rifle,.117,1.576,-.416,.043,.025,.043,black,round)
+for(let k=0;k<9;k++)piece(rifle,.117,1.493,-.294-.031*k,.055,.014,.018,steel)
+for(let j of [-1,1]){
+ piece(rifle,.117+.046*j,1.439,-.405,.005,.031,.192,steel)
+ for(let k=0;k<4;k++)piece(rifle,.117+.05*j,1.439,-.340-.034*k,.01,.008,.01,black,round,0,0,1.571)
+}
 for(let k=0;k<7;k++)piece(rifle,.117,1.486,-.68-.033*k,.1,.036,.018,steel)
 piece(rifle,.117,1.38,-.202,.113,.142,.248,strap,cube,.16)
 piece(rifle,.117,1.324,-.331,.069,.154,.081,steel,cube,.22)
@@ -327,9 +339,9 @@ for(let j of [-1,1]){
  piece(rifle,.117+j*.032,1.288,-.495,.009,.134,.075,steel)
 }
 piece(rifle,.117,1.531,-.493,.061,.02,.061,0x3f7579,round,1.571)
-join(rifle)
+tailor(rifle);join(rifle)
 cap(0,.958,0,.442,.206,.32,strap)
-join(top);top.add(helmet(cloth,vest,patch,variant));return {root,legs,top}}
+tailor(top);join(top);top.add(headGear(cloth,vest,patch,variant,ally));return {root,legs,top}}
 //GEAR
 let models=Array.from({length:6},(_,i)=>soldier(i>=3,i%3))
 function unit(x,z,ally=false,zone=0){

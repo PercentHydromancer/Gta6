@@ -6,7 +6,7 @@ function changeView(forced=false){
  if(!airMode){airYaw=yaw;airPitch=-.58;eye.x=p.x;eye.z=p.z;eye.y=ground(p.x,p.z)+flightHeight;scan=0}
  airMode=!airMode;held=false;ads=false;zoom=0;mx=mz=0
  hud.classList.toggle('handset',airMode&&consoleView)
- pad.onpointermove=null;dot.style.transform='';aim.classList.remove('on')
+ stopTouch();aim.classList.remove('on')
  hud.classList.toggle('flying',airMode);map.classList.remove('big')
  if(airMode)notifyPilot('Разведка  •  Автопоиск целей',1.8)
  else notifyPilot(forced?'Связь прервана  •  Вы на земле':'Камера бойца',1.3)

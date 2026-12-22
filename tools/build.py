@@ -5,8 +5,8 @@ def read(n):return (root/'src'/n).read_text()
 def embed(m):
  n=m[1]
  return 'data:image/webp;base64,'+base64.b64encode((root/'assets'/(n+'.webp')).read_bytes()).decode()
-s=read('scene').replace('//ANATOMY',read('anatomy')).replace('__RUINS__',read('ruins')).replace('//TERRAIN',read('terrain')).replace('//DETAILS',read('details')).replace('//GEAR',read('gear'))+read('drone')+read('effects')+read('motion')+read('combat')+read('impact')+read('sim')
-s=s.replace('//DISTRICTS',read('districts')).replace('//TILES',read('tiles'))+read('controller')+read('hd')+read('end')
+s=read('scene').replace('//ANATOMY',read('tailoring').replace('__HEAD__',(root/'assets/head.b64').read_text())+read('anatomy')).replace('__RUINS__',read('ruins')).replace('//TERRAIN',read('terrain')).replace('//DETAILS',read('details')).replace('//GEAR',read('gear'))+read('drone')+read('effects')+read('motion')+read('combat')+read('impact')+read('sim')
+s=s.replace('//DISTRICTS',read('districts')).replace('//TILES',read('tiles'))+read('controller')+read('hd')+read('controls')+read('end')
 (root/'build').mkdir(exist_ok=True)
 (root/'build/check.js').write_text('function startCape(){'+s.split('</script>')[0])
 ui=read('ui').replace('__WARN__',read('warn')).replace('__THREE__',(root/'assets/three.min.js').read_text()).replace('</style>',read('style')+'</style>')

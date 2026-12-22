@@ -5,6 +5,6 @@ from subprocess import run
 from sys import executable
 root=Path(__file__).resolve().parents[1]
 run([executable,'tools/build.py'],cwd=root,check=True)
-with ZipFile(root/'downloads/NorthCape-08.ipa') as mini:
+with ZipFile(root/'downloads/NorthCape-09.ipa') as mini:
  (root/'build/NorthCape').write_bytes(mini.read('Payload/NorthCape.app/NorthCape'))
 run([executable,'tools/package.py'],cwd=root,check=True)

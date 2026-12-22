@@ -68,31 +68,50 @@
  .flying #raiseCam{top:26%}.flying #lowerCam{top:68%}
  .flying.handset #pad{top:50%;left:calc(50vw - min(36vw,75.6vh));transform:translate(-50%,-50%);opacity:.14}
 }
-/* Touch layout. The centre remains free for aiming. */
-#hud button,#settings button,.actions button{border-radius:14px;min-height:44px;min-width:44px;display:inline-flex;align-items:center;justify-content:center;gap:6px;box-shadow:0 3px 12px #0003,inset 0 1px #ffffff1c}
-#hud button{background:#0c181ed4;color:#f1f7f7;border:1px solid #ebf5ff42;padding:8px 12px;font:700 12px Arial}
-#hud button:active,#hud button.on,#hud #take{background:#ffce7b;color:#191e20}
-#hud button:before,#settings button:before,.actions button:before,#acceptWarning:before,#closeHelp:before{font:18px "Apple Color Emoji","Noto Color Emoji","Segoe UI Emoji",sans-serif;line-height:1;content:var(--icon)}
-#pause{--icon:'⏸️'}#uav{--icon:'🚁'}#raiseCam{--icon:'⬆️'}#lowerCam{--icon:'⬇️'}#fpv{--icon:'📹'}#take{--icon:'🏳️'}#sprint{--icon:'🏃'}#fire{--icon:'🔥'}#aim{--icon:'🎯'}#heal{--icon:'🩹'}#reload{--icon:'🔄'}
-#belt button:first-child{--icon:'🪖'}#belt button:nth-child(2){--icon:'🔫'}#belt button:last-child{--icon:'🔪'}
-#modes button:first-child{--icon:'🌤️'}#modes button:nth-child(2){--icon:'🌅'}#modes button:last-child{--icon:'🌧️'}#mist{--icon:'🌫️'}#sharp{--icon:'💎'}#lite{--icon:'🖥️'}#go{--icon:'▶️'}#help{--icon:'🎮'}#acceptWarning{--icon:'✅'}#closeHelp{--icon:'👍'}
-#hud #fire,#hud #aim,#hud #sprint,#pad{border-radius:50%;background:#0b1b228c}
-#hud #fire{border:2px solid #ffbd70;background:radial-gradient(circle,#ac522080,#42190999);bottom:26%;right:5%}
-#hud #fire:before{font-size:30px}#hud #sprint:after{content:none}
-#hud #sprint,#hud #aim{bottom:51%;width:14vmin;height:14vmin}
-#hud #sprint:before,#hud #aim:before{font-size:24px}
-#hud #aim{right:7%}#hud #sprint{left:8%}
-#hud #sprint.on,#hud #aim.on{background:#e4af53c9;border-color:#fff3b7}
-#pad{bottom:25%;width:23vmin;height:23vmin;box-shadow:inset 0 0 24px #051a2188}
-#dot{background:#e7f5eea3;border:1px solid #fffb}
-#hud #heal{color:#a6f4cd}#stats i{margin:5px 0 8px}#hud #stats,#hud #ammo,#hud #belt{bottom:max(3%,env(safe-area-inset-bottom))}
-#hud #belt{gap:5px}#hud #belt button{padding:9px 12px}
-#hud #count{margin-bottom:4px}#hud #uav{right:calc(3% + 52px)}
-#hud:not(.flying) :is(#raiseCam,#lowerCam,#fpv),#hud.flying :is(#aim,#sprint,#fire,#heal){display:none}
-#hud #task{top:3%;font-size:11px;letter-spacing:.7px;background:#08181dc9;border:1px solid #fc63;border-radius:12px}
 #menu{padding:4vh max(5vw,env(safe-area-inset-left));overflow:auto;background:linear-gradient(95deg,#061117f7,#0b171ebd 39%,transparent 79%)}
 #menu #settings{gap:6px;max-width:485px}#menu #settings button{font-size:12px;padding:8px 12px}
 #menu .actions{margin-top:14px}#menu #go{background:#ffc268;color:#171e20}
 @media(max-height:450px){#menu #brief{font-size:12px;margin:2px 0 10px}#menu #settings button{padding:6px 9px;min-height:38px}#menu h1{margin:7px 0}#menu .actions{margin-top:8px}#hud #belt button{padding:7px}#hud #map{width:24vmin;height:24vmin}#hud #map.big{width:82vmin;height:82vmin}}
-@media(pointer:fine){#hud :is(#aim,#sprint,#fire){display:none}}
-@media(orientation:portrait){#hud #belt{bottom:14%}#hud #task{top:4%;left:58%}#hud #aim,#hud #sprint{bottom:44%}#hud #stats i{width:32vw}}
+#adjust{display:grid;gap:10px;margin:14px 0 20px;font-size:13px}#adjust label{display:flex;align-items:center;justify-content:space-between}
+#adjust input{width:47%;touch-action:none;accent-color:#ffc25a}#moveHud{color:#ffcf77}
+#hud{--sz:1;--opacity:.94;--btn:clamp(45px,13.4vmin,83px);--bottom:max(3%,env(safe-area-inset-bottom))}
+#hud .touch{--size:var(--btn);width:calc(var(--size)*var(--sz));height:calc(var(--size)*var(--sz));position:absolute;transform:translate(-50%,-50%);bottom:auto;right:auto;border:1px solid #fff7;border-radius:50%;background:radial-gradient(#14202152,#08141bc4);display:grid;place-items:center;padding:0;box-shadow:0 2px 6px #0002,inset 0 0 0 2px #0002;opacity:var(--opacity);color:white;touch-action:none}
+#hud svg{height:63%;width:63%;pointer-events:none;filter:drop-shadow(0 1px 1px #0006)}
+#hud #fire{--size:clamp(65px,19.5vmin,116px);left:90%;top:60%}
+#hud #leftFire{--size:clamp(51px,15vmin,92px);left:22%;top:36%}
+#hud :is(#fire,#leftFire){border:2px solid #fff9;outline:1px solid #fffa;outline-offset:-6px}
+#hud .touch:is(.on,:active,.pressed){background:#d89029a8;color:#fff5c5;border-color:#ffdf8c;opacity:1}
+#hud #sprint{left:11%;top:42%}#sprint:after{content:none}
+#hud #pad{--size:clamp(80px,25vmin,150px);left:11%;top:68%;background:radial-gradient(transparent 38%,#18232066 40%,#18232044 62%,#101b2270 63%)}
+#dot{background:#f4fbfc9c;border:2px solid #fff9;box-shadow:0 2px 7px #0004}
+#hud #aim{left:83%;top:36%}
+#hud #heal{left:24%;top:88%;color:#acffda}
+#hud #heal span{position:absolute;right:0;bottom:0;font-size:12px;padding:2px 4px;background:#1c3934;border-radius:4px}
+#hud #crouch{left:73%;top:87%}
+#hud #prone{left:82%;top:87%}
+#hud #reload{left:92%;top:87%}
+#hud #pause,#hud #uav{display:flex;align-items:center;justify-content:center;gap:6px;padding:0 9px;top:3%;height:44px;background:#07161e88;border-radius:6px;color:white;border:1px solid #fff5}
+#hud #uav{right:calc(3% + 51px)}#hud #pause{width:44px}
+#hud #uav svg{width:30px;height:30px}#hud #pause svg{width:22px}
+#hud #belt{bottom:var(--bottom);gap:3px}
+#hud #belt button{border-radius:3px;width:clamp(51px,8.7vw,100px);height:clamp(44px,11vmin,68px);padding:5px 6px;position:relative;border:1px solid #fff5;display:grid;place-items:center;background:#0a1519a6}
+#hud #belt button:first-child{width:clamp(82px,13vw,146px)}
+#hud #belt svg{height:100%;width:100%;max-height:8vmin}
+#hud #belt button.on{border-color:#ffc561;box-shadow:inset 0 -3px #ffc561;background:#553f2085;color:#ffda8e}
+#hud #ammo{left:50%;right:auto;bottom:calc(var(--bottom) + clamp(44px,11vmin,68px) + 4px);transform:translateX(-50%);font-size:12px;letter-spacing:1px}
+#count strong{font-size:21px}
+#hud #stats{bottom:var(--bottom)}#hud #stats i{height:6px;width:16vw}
+#hud #task{top:3%;font-size:11px;letter-spacing:.65px}
+#hud #take{left:30%;bottom:29%;min-height:43px}
+#hud.flying :is(.touch:not(#pad),#ammo,#belt){display:none}
+#hud.flying.handset #pad{top:50%;left:calc(50vw - min(36vw,75.6vh))}
+#hud.flying #uav{background:#125456}
+#hud.editing{background:#04111d5c;pointer-events:auto}
+#hud.editing>:not(.touch,#editBar){pointer-events:none;opacity:.38}
+#hud.editing .touch{display:grid!important;outline:1px dashed #ffcc77;outline-offset:2px;cursor:move}
+#editBar{position:absolute;top:20%;left:50%;transform:translateX(-50%);white-space:nowrap}
+@media(pointer:fine){#hud:not(.editing) :is(#pad,#fire,#leftFire,#sprint,#aim){display:none}}
+@media(orientation:portrait){
+ #hud #task{top:16%;left:50%}#hud #msg{top:27%;font-size:11px}#hud #pad{left:16%;top:68%}#hud #sprint{left:16%;top:55%}#hud #leftFire{left:15%;top:40%}
+ #hud #fire{left:85%;top:62%}#hud #aim{left:87%;top:48%}#hud #prone{left:85%;top:82%}#hud #crouch{left:69%;top:82%}#hud #reload{left:86%;top:73%}#hud #heal{left:14%;top:83%}#hud #stats{bottom:10%;left:5%}#hud #stats i{width:28vw}#hud #take{bottom:23%;left:45%}
+}

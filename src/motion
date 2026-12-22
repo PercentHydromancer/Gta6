@@ -21,7 +21,7 @@ function startFall(a,dx,dz){
   return nodes.length-1
  }
  function bind(i,j){links.push([i,j,nodes[i].pos.distanceTo(nodes[j].pos)])}
- const hip=node(o.localToWorld(new V(0,.953,0)),.175,.28),neck=node(o.localToWorld(new V(0,1.46,-.033)),.254,1.1)
+ const hip=node(o.localToWorld(new V(0,.953,0)),.175,.28),neck=node(o.children[0].localToWorld(new V(0,1.46,-.033)),.254,1.1)
  bind(hip,neck)
  let right=new V(1,0,0).applyQuaternion(o.quaternion)
  for(let j=1;j<=4;j++){
@@ -33,7 +33,7 @@ function startFall(a,dx,dz){
   parts.push({base,mid,tip,upper,lower})
  }
  for(let [i,j] of [[2,5],[8,11],[2,11],[5,8],[2,8],[5,11]])bind(i,j)
- const head=node(o.localToWorld(new V(0,1.71,-.112)),.177,1.22)
+ const head=node(o.children[0].localToWorld(new V(0,1.71,-.112)),.177,1.22)
  for(let j of [hip,neck,8,11])bind(head,j)
  const torso=o.children[0];for(let part of torso.children)part.position.y-=.953
  o.position.set(0,0,0);o.rotation.set(0,0,0)
@@ -100,12 +100,17 @@ function updateMotion(dt){
  }}
  }
 }
+function anchorChest(root){
+ const chest=root.children[0]
+ chest.position.set(0,.953,0).sub(new V(0,.953,0).applyQuaternion(chest.quaternion))
+ for(let i=0;i<2;i++)root.children[3+i].position.set((i?1:-1)*.247,1.449,-.064).applyQuaternion(chest.quaternion).add(chest.position)
+}
 function animateBody(a,h,d){
  if(!a.state)return false
  if(a.state==='down'){a.tag.visible=a.beam.visible=false;return true}
  const o=a.a,t=clock-a.kneelAt,k=sm((t-.18)/.78),lift=sm(t/.55),bend=sin(k*Math.PI)
  o.position.set(a.x,h-.399*k-.064*bend,a.z)
- o.children[0].rotation.z=0;o.children[0].rotation.x=-.096*k-.13*bend+.016*sin(clock*2.4)
+ o.children[0].rotation.z=0;o.children[0].rotation.x=-.096*k-.13*bend+.016*sin(clock*2.4);anchorChest(o)
  for(let i=0;i<2;i++){
   const j=i*2-1,leg=o.children[i+1],arm=o.children[i+3]
   let f=sm((t-.12-i*.2)/.67)

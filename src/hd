@@ -76,7 +76,7 @@ function switchMaps(n,pair){
 async function decodeMap(name,side){
  let blob
  if(online4K&&name.endsWith('_4k')){
- const response=await fetch('https://raw.githubusercontent.com/PercentHydromancer/Gta6/v0.8.0/'+(regions.flat().some(id=>name.startsWith(id+'_'))?'regions/':'ultra/')+name+'.jpg',{credentials:'omit'})
+ const response=await fetch('https://raw.githubusercontent.com/PercentHydromancer/Gta6/v0.9.0/'+(regions.flat().some(id=>name.startsWith(id+'_'))?'regions/':'ultra/')+name+'.jpg',{credentials:'omit'})
  if(!response.ok)throw Error('4K '+response.status)
  blob=await response.blob()
  }else{
@@ -125,8 +125,9 @@ async function loadBed(name){
  let source=audio.createBufferSource(),gain=audio.createGain()
  source.buffer=buffer;source.loop=true;source.connect(gain);gain.connect(audio.destination)
  gain.gain.value=0;gain.gain.setTargetAtTime(.52,audio.currentTime,.5)
- source.start();soundscape={source,gain,name}
+ source.start();soundscape={source,gain,name,at:audio.currentTime}
 }
+let scoreStage=-1,scorePart=0
 function updateHD(){
  if(!hasHD||checkHD>time)return
  checkHD=time+.2
@@ -147,6 +148,13 @@ function updateHD(){
  }
  if(busy||lightMode)return
  let bed=lightIndex===2?'storm':p.x>150?'coast':'forest'
+ if(ultraPack&&!online4K&&audio&&live&&lightIndex!==2&&dist(p,goal)<80){
+  if(stage!==scoreStage){scoreStage=stage;scorePart=0}
+  const field=()=>'field_'+stage+'_'+scorePart
+  if(soundscape?.name===field()&&audio.currentTime-soundscape.at>62)scorePart=(scorePart+1)%3
+  if(!failedHD.has(field()))bed=field()
+ }
+ if(!live)return
  let sound=audio&&soundscape?.name!==bed&&!failedHD.has(bed)
  let name=sound?bed:desired.find(n=>!activeHD.has(n)&&!failedHD.has(n))
  if(!name)return

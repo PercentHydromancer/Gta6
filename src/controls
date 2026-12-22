@@ -1,0 +1,112 @@
+// Each finger owns a pointer until it is released, cancelled or the game pauses.
+const byID=id=>document.getElementById(id)
+const vector=(path,box='0 0 32 32')=>'<svg aria-hidden="true" viewBox="'+box+'" fill="currentColor">'+path+'</svg>'
+const lineIcon=(path,w=2.6)=>'<path d="'+path+'" fill="none" stroke="currentColor" stroke-width="'+w+'" stroke-linejoin="round" stroke-linecap="round"/>'
+const bullet='<g transform="rotate(42 16 16)"><path d="M12 12Q12 7 16 2Q20 7 20 12ZM11 13H21V25H11ZM11 26H21V29H11Z"/>'+lineIcon('M7 18V27M25 16V24',1.7)+'</g>'
+const figure=(x,y,path)=>'<circle cx="'+x+'" cy="'+y+'" r="3.4"/>'+lineIcon(path,3.3)
+const art={
+ fire:bullet,leftFire:bullet,
+ aim:'<circle cx="16" cy="16" r="10.7" stroke="currentColor" stroke-width="2.1" fill="none"/><circle cx="16" cy="16" r="1.8"/>'+lineIcon('M16 1V10M16 22V31M1 16H10M22 16H31',2),
+ pause:'<path d="M7 4H13V28H7ZM19 4H25V28H19Z"/>',
+ sprint:figure(21,5,'M17 10L11 19L5 21H2M13 18L20 22L18 30M7 14L12 9L17 10L21 15L28 12M16 12L14 17'),
+ crouch:figure(18,6,'M16 11L10 20L18 26H6M11 20L22 18L24 27H28M14 12L19 16L25 12M15 13L12 18')+lineIcon('M18 11H30',2),
+ prone:figure(22,13,'M2 23L9 20L15 20L19 16L23 22L28 17M2 19L9 18L16 19')+lineIcon('M23 16H31',2),
+ reload:lineIcon('M6 11A11 11 0 1 1 6 21M5 4L5 12L13 12',2.5)+'<path d="M13 23V13L16 9L19 13V23Z"/>',
+ heal:lineIcon('M4 10H28V27H4ZM11 10V6H21V10',2.3)+'<path d="M14 13H18V17H22V21H18V25H14V21H10V17H14Z"/>',
+ uav:lineIcon('M5 8L27 24M5 24L27 8M1 7H10M22 7H31M1 25H10M22 25H31',2.4)+'<rect x="10" y="11" width="12" height="10" rx="3"/>'
+}
+const buttons=[pad,sprint,fire,leftFire,crouch,prone,aim,heal,reload]
+for(let [name,picture] of Object.entries(art))byID(name).innerHTML=vector(picture)
+buttons.forEach(b=>b.classList.add('touch'))
+const doses=document.createElement('span'),battery=document.createElement('span')
+heal.append(doses);uav.append(battery);battery.textContent='100%';doses.textContent='3'
+const silhouettes=[
+'M1 12L22 11V9H28V7H34V4H43V8H45V10H55L58 8H78V10H85V5H87L89 11H97V14H78V16H58L54 18Q55 23 61 28L52 31Q46 26 45 18H37L33 28H26L29 18L20 15L2 23Z',
+'M28 5H40V7H64V5H68V7H74V15H59Q58 24 46 21L44 30H29L34 15H28ZM47 15V19Q54 22 56 15Z',
+'M4 13H34V8H38V13L93 14Q86 22 70 22H38V27H34V21H4Z']
+Array.from(belt.children).forEach((b,i)=>b.innerHTML=vector('<path fill-rule="evenodd" d="'+silhouettes[i]+'"/>','0 0 100 34'))
+let stance=0,eyeHeight=1.62,accelerating=false,walkF=0,walkL=0,stickID=null
+const fingers=new Map
+function stopTouch(){
+ fingers.clear();held=false;stickID=drag=null;mx=mz=walkF=walkL=0;accelerating=false
+ dot.style.transform='';for(let b of buttons)b.classList.remove('pressed')
+}
+function setStance(s){
+ if(stance!==s&&live)contact(630,.37,.072)
+ stance=s
+ if(s){run=false;sprint.classList.remove('on')}
+ crouch.classList.toggle('on',s===1);prone.classList.toggle('on',s===2)
+}
+crouch.onclick=()=>setStance(stance===1?0:1)
+prone.onclick=()=>setStance(stance===2?0:2)
+for(let b of [fire,leftFire]){
+ b.onpointerdown=e=>{
+  if(!live||airMode)return
+  b.setPointerCapture(e.pointerId);fingers.set(e.pointerId,[e.clientX,e.clientY]);held=true;b.classList.add('pressed');shoot()
+ }
+ b.onpointermove=e=>{
+  const f=fingers.get(e.pointerId)
+  if(f){look((e.clientX-f[0])*.003,(e.clientY-f[1])*.003);f[0]=e.clientX;f[1]=e.clientY}
+ }
+ b.onlostpointercapture=b.onpointercancel=b.onpointerup=e=>{
+  if(fingers.delete(e.pointerId)){held=fingers.size>0;b.classList.remove('pressed')}
+ }
+}
+function moveStick(e){
+ if(e.pointerId!==stickID)return
+ const rect=pad.getBoundingClientRect(),x=2*(e.clientX-rect.x)/rect.width-1,z=2*(e.clientY-rect.y)/rect.height-1
+ const radius=hypot(x,z),amount=cl((radius-.095)/.77)/max(radius,.0001)
+ mx=x*amount;mz=z*amount
+ accelerating=z<-.98&&mz<-.7&&!airMode&&!stance
+ sprint.classList.toggle('pressed',accelerating)
+ dot.style.transform='translate('+mx*rect.width*.31+'px,'+mz*rect.width*.31+'px)'
+}
+pad.onpointerdown=e=>{
+ if(!live||stickID!==null)return
+ pad.setPointerCapture(e.pointerId);stickID=e.pointerId;moveStick(e)
+}
+pad.onpointermove=moveStick
+pad.onpointercancel=pad.onlostpointercapture=pad.onpointerup=e=>{
+ if(e.pointerId!==stickID)return
+ stickID=null;mx=mz=0;dot.style.transform='';accelerating=false;sprint.classList.remove('pressed')
+}
+const prefsKey='northcape.hud.9',options=[sens,scaleHud,alphaHud]
+let preset={},editing=null
+try{preset=JSON.parse(localStorage.getItem(prefsKey))||{}}catch{}
+function storeHud(){
+ for(let o of options)preset[o.id]=+o.value
+ hud.style.setProperty('--sz',scaleHud.value/100);hud.style.setProperty('--opacity',alphaHud.value/100)
+ try{localStorage.setItem(prefsKey,JSON.stringify(preset))}catch{}
+}
+function positionHud(){
+ for(let b of buttons){
+  const at=preset[b.id]
+  b.style.left=at?at[0]+'%':'';b.style.top=at?at[1]+'%':''
+ }
+}
+for(let o of options){o.value=preset[o.id]||o.defaultValue;o.oninput=storeHud}
+storeHud();positionHud()
+moveHud.onclick=()=>{
+ guide.hidden=menu.hidden=true;hud.hidden=editBar.hidden=false;map.classList.remove("big");hud.classList.remove('flying')
+ hud.classList.add('editing');reload.hidden=false;drawMap()
+}
+restore.onclick=()=>{preset={};positionHud();storeHud()}
+saveHud.onclick=()=>{
+ editing=null;hud.hidden=editBar.hidden=true;guide.hidden=menu.hidden=false
+ hud.classList.remove('editing');hud.classList.toggle('flying',airMode);reload.hidden=weapon===2;storeHud()
+}
+hud.addEventListener('pointerdown',e=>{
+ if(editBar.hidden||editBar.contains(e.target))return
+ e.stopPropagation();e.preventDefault()
+ const b=e.target.closest('.touch')
+ if(!b||editing)return
+ hud.setPointerCapture(e.pointerId);editing={b,id:e.pointerId}
+},true)
+hud.onpointermove=e=>{
+ if(editing?.id!==e.pointerId)return
+ const b=editing.b,r=hud.getBoundingClientRect(),a=b.offsetWidth/2
+ preset[b.id]=[100*max(a,min(r.width-a,e.clientX-r.x))/r.width,100*max(a,min(r.height-a,e.clientY-r.y))/r.height]
+ positionHud()
+}
+hud.onlostpointercapture=hud.onpointerup=hud.onpointercancel=e=>{if(editing?.id===e.pointerId)editing=null}
+hud.addEventListener('click',e=>{if(!editBar.hidden&&!editBar.contains(e.target))e.stopPropagation()},true)
