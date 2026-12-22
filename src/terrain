@@ -1,0 +1,64 @@
+const terrainSky={value:skyMap},sunAngle={value:new V(-.125,.36,-1)}
+const gravel=texture('@gravel_ground_01@'),tick={value:0}
+const terrain=new T.MeshLambertMaterial({map:grass,vertexColors:true})
+terrain.onBeforeCompile=s=>{
+Object.assign(s.uniforms,{soil:{value:mud},lane:{value:asphalt},oc:{value:shadowMap},shingleMap:{value:gravel},skies:terrainSky,reflectSun:sunAngle,seconds:tick})
+s.vertexShader='varying vec3 groundPos;varying vec3 nGround;\n'+s.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\ngroundPos=position;nGround=normal;')
+s.fragmentShader=`
+varying vec3 groundPos,nGround;
+uniform sampler2D soil,lane,oc,shingleMap,skies;
+uniform float seconds;uniform vec3 reflectSun;
+float rnd(vec2 p){vec3 h=fract(p.xyx*vec3(.1031,.1030,.0973));h+=dot(h,h.yzx+33.33);return fract((h.x+h.y)*h.z);}
+float valueNoise(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(rnd(i),rnd(i+vec2(1,0)),f.x),mix(rnd(i+vec2(0,1)),rnd(i+1.),f.x),f.y);}
+`+s.fragmentShader.replace('#include <map_fragment>',`
+vec2 a=groundPos.xz;
+vec3 earth=texture2D(soil,a*.185).rgb;
+vec3 leaf=texture2D(map,vMapUv*1.35).rgb*vec3(1.0,1.75,.89);
+vec3 gravelTint=texture2D(shingleMap,a*.36).rgb;
+float chips=gravelTint.r;
+vec3 roadStone=texture2D(lane,a*.19).rgb;
+float grit=roadStone.g;
+float u=a.x-4.7*sin((a.y-65.)*.049)-3.7*sin((a.y-65.)*.026);
+float v=a.y+27.+3.*sin(.07*a.x);
+float across=min(abs(u),abs(v));
+float along=abs(u)<abs(v)?a.y:a.x;
+float crossRoad=max(abs(u),abs(v));
+float sandMix=valueNoise(a*.89);
+float jag=(sandMix-.5)*.24+(chips-.36)*.3;
+float isRoad=1.-smoothstep(3.21,3.39,across+jag);
+float edges=1.-smoothstep(3.69,5.45,across+2.*jag);
+float tire=1.-smoothstep(.07,.4,abs(abs(across-1.6)-.76));
+float wear=clamp(grit*6.2+chips*.96-.36,.0,.96);
+float width=max(.012,min(.16,fwidth(across)*.74));
+float stripe=(1.-smoothstep(.047,.047+width,abs(across-3.+.013*jag)))+.99*(1.-smoothstep(.06,.06+width,across))*smoothstep(1.7,1.78,abs(mod(along+2.,6.)-3.));
+stripe*=wear*smoothstep(3.3,4.,crossRoad);
+vec3 paint=mix(vec3(.83,.88,.86),vec3(1.,.69,.2),1.-step(.3,across));
+vec3 pavement=roadStone*vec3(.71,.81,.94)*(.9+.27*sandMix-.17*tire);
+pavement=mix(pavement,paint,stripe*.86);
+float variation=valueNoise(.143*a);
+vec3 groundBase=mix(leaf*vec3(.98,1.1,.95),earth*1.35,smoothstep(.25,.84,variation-.16));
+vec3 shoulder=mix(earth*1.75,gravelTint*.78,smoothstep(.03,.91,sandMix+.23));
+float shadeFactor=texture2D(oc,vMapUv/32.).r;
+diffuseColor.rgb*=mix(mix(groundBase,shoulder,edges),pavement,isRoad)*shadeFactor*vColor.b;
+`).replace('#include <color_fragment>','').replace('#include <opaque_fragment>',`
+vec3 eye=normalize(cameraPosition-groundPos);
+vec2 pLoc=vec2(across,along);
+float puddle=smoothstep(.567,.645,valueNoise(pLoc*vec2(.82,.75)+32.)*.43+.33*variation+.18*sandMix+.08*tire+(.27-chips)*.43+.05*valueNoise(a*9.));
+float water=clamp(puddle*1.5,0.,1.)*(1.-stripe*.4)*isRoad;
+float mirror=clamp(1.-eye.y,0.,1.);
+vec3 planeNormal=normalize(nGround+vec3(grit-.12,0.,chips-.33)*mix(.36,.06,water));
+vec3 reflection=reflect(-eye,planeNormal);
+vec2 skyUV=vec2(.5+atan(reflection.z,reflection.x)*.15915,max(.012,reflection.y)*.55);
+vec3 skyColor=texture2D(skies,skyUV).rgb;
+float silhouette=.235+.17*valueNoise(skyUV*vec2(68.,1.))+.07*valueNoise(skyUV*vec2(365.,2.))-.16*cos(12.*reflection.x);
+skyColor=mix(vec3(.045,.065,.071),skyColor*.65,smoothstep(silhouette-.06,silhouette+.015,reflection.y));
+
+float lamp=clamp(dot(reflection,normalize(reflectSun)),0.,1.);
+float shine=pow(lamp,60.)*.46+pow(lamp,490.)*3.1;
+float wet=isRoad*(.078+.09*tire+.73*water)*(.2+.8*mirror*mirror);
+vec3 refl=skyColor*.88+shine*vec3(2.1,1.17,.43);
+outgoingLight=mix(outgoingLight,refl*shadeFactor,wet);
+outgoingLight+=vec3(.88,.7,.54)*pow(lamp,95.)*smoothstep(.135,.29,grit)*isRoad*.66;
+#include <opaque_fragment>
+`)}
+let groundMesh=new T.Mesh(mesh,terrain);groundMesh.receiveShadow=true;S.add(groundMesh)

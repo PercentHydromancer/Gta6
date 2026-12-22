@@ -1,0 +1,174 @@
+let airMode=false,airYaw=0,airPitch=-.58,charge=100,flightHeight=15,scan=0,warning='',alertTime=0,clock=0,notice='',noticeLeft=0,droneDown=0
+let rotSound,humGain
+function notifyPilot(s,d=2.2){notice=s;noticeLeft=d}
+function changeView(forced=false){
+ if(!live||(!airMode&&charge<12)){if(live)notifyPilot('Зарядите дрон до 12%');return}
+ if(!airMode){airYaw=yaw;airPitch=-.58;eye.x=p.x;eye.z=p.z;eye.y=ground(p.x,p.z)+flightHeight;scan=0}
+ airMode=!airMode;held=false;ads=false;zoom=0;mx=mz=0
+ pad.onpointermove=null;dot.style.transform='';aim.classList.remove('on')
+ hud.classList.toggle('flying',airMode);map.classList.remove('big')
+ if(airMode)notifyPilot('Разведка  •  Автопоиск целей',1.8)
+ else notifyPilot(forced?'Связь прервана  •  Вы на земле':'Камера бойца',1.3)
+}
+function buildUAV(friendly){
+ const rig=new T.Group,body=new T.Group
+ rig.add(body)
+ let box=(...a)=>piece(body,...a),shell=friendly?0x74828a:0x474440,padColor=friendly?0x20cfc8:0xff4a16
+ box(0,.01,0,.4,.162,.52,black,ball)
+ box(0,.06,0,.316,.101,.433,shell)
+ box(0,.118,0,.244,.034,.36,steel)
+ box(0,.141,.02,.15,.022,.21,black)
+ for(let j of [-1,1]){
+ box(j*.148,.068,.054,.03,.096,.18,padColor)
+ box(j*.124,-.118,.032,.025,.26,.032,steel,cube,0,0,j*.32)
+ box(j*.165,-.243,.032,.03,.032,.357,black)
+ box(j*.097,.174,.159,.012,.213,.012,black,round,.23)
+ for(let i=0;i<5;i++)box(j*.14,.06,.22-i*.02,.047,.02,.012,black)
+ for(let k of [-1,1]){
+ box(j*.25,0,k*.207,.506,.052,.059,steel,cube,0,-j*k*.678)
+ box(j*.394,.018,k*.327,.093,.09,.093,black,round)
+ box(j*.394,.051,k*.327,.096,.019,.096,padColor,round)
+ box(j*.394,.093,k*.327,.051,.056,.051,shell,round)}}
+ box(0,-.076,-.131,.176,.173,.172,steel,ball)
+ box(0,-.09,-.213,.114,.064,.114,black,round,1.57)
+ box(0,-.09,-.251,.08,.019,.08,0x1e525e,round,1.57)
+ join(body)
+ let rotor=new T.Group(),propellers=[]
+ for(let j of [-1,1])for(let k of [-1,1]){
+ let center=new T.Group()
+ center.position.set(j*.394,.13,k*.327)
+ piece(center,0,0,0,.521,.011,.036,0x1f282d,ball)
+ let disc=new T.Mesh(new T.RingGeometry(.047,.256,28),new T.MeshBasicMaterial({side:T.DoubleSide,color:0x536570,opacity:.27,transparent:true,depthWrite:false}));disc.rotation.x=1.57
+ center.add(disc);rotor.add(center);propellers.push(center)
+ let light=new T.Sprite(new T.SpriteMaterial({map:glow,transparent:true,color:padColor,blending:T.AdditiveBlending,depthWrite:false}))
+ light.scale.setScalar(.23);light.position.set(j*.394,-.025,k*.327);rig.add(light)
+ }
+ rig.add(rotor)
+ let lens=new T.Sprite(new T.SpriteMaterial({map:glow,color:padColor,transparent:true,depthWrite:false,blending:T.AdditiveBlending}))
+ rig.add(lens);lens.position.set(0,-.085,-.284);lens.scale.setScalar(.24)
+ rig.scale.setScalar(friendly?1.18:1.55)
+ let shadow=new T.Mesh(slab,new T.MeshBasicMaterial({map:glow,color:0x13181b,opacity:.62,transparent:true,depthWrite:false}))
+ shadow.rotation.x=-1.571;shadow.scale.set(2.5,2.1,1)
+ S.add(rig,shadow)
+ return {rig,shadow,lens,propellers,lock:0,hp:72,cd:3,dy:0,mark:0,retired:false}
+}
+function floorForFlight(x,z,alt){
+ let h=max(alt,g0(x,z)+3)
+ for(let [a,b] of houses)if(abs(a-x)<6&&abs(b-z)<5.4)h=max(h,g0(a,b)+7.3)
+ if(hypot(x-20,z+80)<5.1||hypot(x+40,z+26)<3.8)h=max(h,g0(x,z)+24)
+ if(abs(x-road(z)-5)<2.1)h=max(h,g0(x,z)+8.4)
+ return h
+}
+let eye={x:-3.24,z:60.6,y:ground(0,65)+3.19,...buildUAV(true)}
+let swarm=goals.map((q,id)=>({x:q.x,z:q.z+4,y:ground(q.x,q.z)+9,home:q,id,...buildUAV(false)}))
+let sparks=new T.BufferGeometry,spPos=new Float32Array(126)
+sparks.setAttribute('position',new T.BufferAttribute(spPos,3))
+let shrapnel=new T.Points(sparks,new T.PointsMaterial({color:0xffbb4e,map:glow,size:.4,transparent:true,depthWrite:false,blending:T.AdditiveBlending}))
+shrapnel.frustumCulled=false;shrapnel.visible=false;S.add(shrapnel)
+let explosion=halo(0,0,0,6,0xff842a),burn=0
+explosion.visible=false
+function droneDamage(d){
+ d.hp-=weapon===0?38:45;hit=.21;d.mark=.18
+ if(d.hp>0)return
+ burn=.85;explosion.position.copy(d.rig.position)
+ d.dy=0;droneDown++
+ notifyPilot('Дрон сбит   + 1',1.9);noise(.44,.94);tone(120,32,.64,.32)
+}
+function tone(hz,to,sec,volume){
+ if(!audio)return
+ let osc=audio.createOscillator(),g=audio.createGain(),t=audio.currentTime
+ osc.connect(g);g.connect(audio.destination);osc.frequency.value=hz;osc.frequency.exponentialRampToValueAtTime(to,t+sec)
+ g.gain.value=volume;g.gain.exponentialRampToValueAtTime(.0001,t+sec)
+ osc.start(t);osc.stop(t+sec)
+}
+function soundUAV(d){
+ if(!audio)return
+ if(!rotSound){
+  humGain=audio.createGain();humGain.gain.value=.0001
+  let filter=audio.createBiquadFilter();filter.frequency.value=450;filter.connect(humGain);humGain.connect(audio.destination)
+  rotSound=[1,1.044,1.51].map(v=>{let o=audio.createOscillator();o.type='sawtooth';o.connect(filter);o.start();return o})
+ }
+ let rate=86+6*sin(14*clock)+3*sin(7*clock)+(airMode?21:0)
+ rotSound.forEach((o,i)=>o.frequency.setTargetAtTime(rate*[1,1.044,1.51][i],audio.currentTime,.065))
+ humGain.gain.setTargetAtTime(airMode?.018:.003+.027*cl(1-d/23),audio.currentTime,.09)
+}
+function renderDrone(d,dt,spin){
+ const o=d.rig
+ d.shadow.visible=o.visible=!d.retired&&(!airMode||d!==eye)&&dist(airMode?eye:p,d)<72
+ if(!o.visible)return
+ o.position.set(d.x,d.y,d.z)
+ if(d.hp>0)o.rotation.set(.055*cos(clock*2.7),d===eye?yaw:Math.atan2(d.x-p.x,d.z-p.z),.105*sin(clock*1.52+spin),'YXZ')
+ else{o.rotation.z+=dt*12;o.rotation.x+=dt*6}
+ d.lens.scale.setScalar((d===eye?.17:.32)+d.lock*.52+d.mark*1.3)
+ d.propellers.forEach((a,i)=>a.rotation.y+=(i%2?-1:1)*dt*71)
+ d.shadow.position.set(d.x,ground(d.x,d.z)+.045,d.z)
+ d.shadow.rotation.x=-Math.PI*.5-Math.atan(ground(d.x,d.z+.5)-ground(d.x,d.z-.5))
+ d.shadow.rotation.y=Math.atan(ground(d.x+.5,d.z)-ground(d.x-.5,d.z))
+}
+function updateFlight(dt,f,l){
+ clock+=dt;noticeLeft-=dt;scan-=dt
+ if(airMode){
+ let s=dt*10.4/max(1,hypot(f,l))
+ eye.x=min(89,max(-89,eye.x+s*(l*cos(airYaw)-f*sin(airYaw))))
+ eye.z=min(89,max(-89,eye.z+s*(-f*cos(airYaw)-l*sin(airYaw))))
+ let len=dist(p,eye)
+ if(len>65){eye.x=p.x+(eye.x-p.x)*65/len;eye.z=p.z+(eye.z-p.z)*65/len}
+ eye.y+=(floorForFlight(eye.x,eye.z,g0(eye.x,eye.z)+flightHeight)-eye.y)*min(1,dt*4)
+ eye.y=max(eye.y,floorForFlight(eye.x,eye.z,eye.y))
+ charge=max(0,charge-dt*3.1)
+ if(scan<=0){scan=1.6;tone(1150,670,.09,.032)
+ for(let a of units)if(!a.ally&&a.hp>0&&dist(eye,a)<34&&clear(eye,a,eye.y))a.seen=clock+14}
+ if(!charge)changeView(true)
+ }else{
+ charge=min(100,charge+dt*2.4)
+ let gap=cl((clock-2.6)/4),targetX=p.x-2.18*cos(yaw)-(5.1+gap*5.4)*sin(yaw),targetZ=p.z+2.18*sin(yaw)-(5.1+gap*5.4)*cos(yaw)
+ let speed=min(1,dt*1.85)
+ eye.x+=(targetX-eye.x)*speed;eye.z+=(targetZ-eye.z)*speed
+ let ht=max(g0(eye.x,eye.z),ground(p.x,p.z))+3.22+gap*4.85+.22*sin(1.7*clock)
+ eye.y=max(floorForFlight(eye.x,eye.z,0),eye.y+(ht-eye.y)*speed)
+ }
+ renderDrone(eye,dt,3)
+ let nearest=99;warning=''
+ for(let d of swarm){
+ if(d.retired)continue
+ if(d.hp<=0){
+ d.dy+=dt*13;d.y-=d.dy*dt;d.x+=dt*.73
+ if(d.y<=ground(d.x,d.z)+.15)d.retired=true
+ renderDrone(d,dt,0);continue}
+ d.cd-=dt;d.mark=max(0,d.mark-dt)
+ let t=clock*.53+d.id*2.84,q=d.home,dx=p.x-q.x,dz=p.z-q.z,distHome=hypot(dx,dz)
+ let seek=cl((32-distHome)/10),v=cl(1-10/max(1,distHome))
+ let x=q.x+sin(t)*7+dx*v*seek,z=q.z+cos(t*.81)*6+dz*v*seek
+ if(d.id<stage){d.y+=dt*6;d.lock=0;if(d.y>32)d.retired=true}
+ else{
+ d.x+=(x-d.x)*dt*1.9;d.z+=(z-d.z)*dt*1.9
+ let top=ground(d.x,d.z)+8.7+sin(t*2)*.73
+ top=floorForFlight(d.x,d.z,top)
+ d.y=max(floorForFlight(d.x,d.z,0),d.y+(top-d.y)*min(1,dt*3))
+ let len=dist(p,d)
+ nearest=min(len,nearest)
+ if(distHome<31&&len<24&&d.cd<=0&&clear(p,d,ground(p.x,p.z)+1.55,d.y)){
+ d.lock+=dt*.41
+ if(d.lock<.04&&d.lock-dt*.41<=0)tone(630,1180,.2,.08)
+ let dir=Math.atan2(p.x-d.x,p.z-d.z)-yaw
+ warning='ДРОН  '+(cos(dir)<-.6?'СЗАДИ':sin(dir)>.35?'СЛЕВА':sin(dir)<-.35?'СПРАВА':'ВПЕРЕДИ')+'   '+Math.round(len)+' м'
+ if(d.lock>=1){d.lock=0;d.cd=4.5;p.hp-=10;hurt=.42;tone(180,35,.35,.3);noise(.13,.5)
+ let line=new T.Line(new T.BufferGeometry().setFromPoints([new V(d.x,d.y,d.z),new V(p.x,ground(p.x,p.z)+1.2,p.z)]),new T.LineBasicMaterial({color:0xff5732}))
+ S.add(line);setTimeout(()=>{S.remove(line);line.geometry.dispose();line.material.dispose()},125)}
+ }else d.lock=max(0,d.lock-1.6*dt)
+ }
+ renderDrone(d,dt,d.id)
+ }
+ soundUAV(nearest)
+ if(burn>0){
+ burn-=dt;let f=.85-burn
+ explosion.visible=f<.37;explosion.material.opacity=cl(1-f*2.8)
+ shrapnel.visible=burn>0
+ for(let i=0;i<42;i++){let k=i*3,pt=explosion.position
+ spPos[k]=pt.x+sin(i*18)*f*3;spPos[k+1]=pt.y+cos(i*53)*f*3-f*f*4.9;spPos[k+2]=pt.z+cos(i*4)*f*3}
+ shrapnel.material.opacity=cl(burn*1.5);sparks.attributes.position.needsUpdate=true
+ }
+}
+uav.onclick=()=>changeView()
+raiseCam.onclick=()=>flightHeight=min(26,flightHeight+4)
+lowerCam.onclick=()=>flightHeight=max(11,flightHeight-4)

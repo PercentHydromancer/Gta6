@@ -1,0 +1,63 @@
+function finishGun(body,i){
+ let part=(...a)=>piece(body,...a), knob=(x,y,z,rad,width,col)=>part(x,y,z,rad,width,rad,col,round,0,0,Math.PI*.5)
+ if(!i){
+ for(let j of [-1,1]){
+ part(j*.034,.045,-.145,.009,.014,.278,0x181919)
+ part(j*.041,.016,-.126,.006,.014,.115,0x545450)
+ for(let t=0;t<3;t++){
+ knob(j*.046,.016,-.16-t*.034,.012,.008,0x242526)
+ knob(j*.051,.016,-.16-t*.034,.006,.001,0x72726a)
+ }
+ part(j*.039,.071,-.215,.024,.016,.147,0x111515)
+ part(j*.041,.073,-.207,.024,.016,.108,0x46494a)
+ for(let t=0;t<3;t++){
+ knob(j*.053,.074,-.25+t*.042,.013,.008,0x101213)
+ knob(j*.058,.074,-.25+t*.042,.006,.002,0xb0a38c)
+ }
+ }
+ let c=0x323838
+ knob(-.074,.136,-.219,.053,.045,c)
+ knob(-.098,.136,-.219,.052,.006,0x242527)
+ knob(-.102,.136,-.219,.035,.005,c)
+ for(let t=0;t<23;t++){
+ let a=t*Math.PI*2/23
+ part(-.083,.136+.026*sin(a),-.219+.026*cos(a),.029,.0036,.0036,t%2?0x666862:0x101112,cube,-a)
+ part(.022*sin(a),.204,-.212+.022*cos(a),.004,.012,.004,t%2?0x434444:0x181919)
+ }
+ 
+ for(let j=0;j<3;j++)part(-.048,-.044,-.508+j*.049,.072,.077,.022,0x171d1f,ball)
+ for(let j=0;j<7;j++)part(-.042,.016,-.293-j*.01,.01,.056,.008,j%2?0x72583e:0x615037,cube,0,0,-.12)
+ part(-.066,.007,-.103,.066,.016,.024,black)
+ part(-.098,.009,-.103,.02,.034,.045,0x3e4143,ball)
+ for(let j=0;j<4;j++)part(-.041,.039,-.021-j*.008,.009,.014,.004,0xbb884b)
+ part(-.075,-.02,-.439,.069,.081,.17,0x36302a,ball,.45,-.08,-.42)
+ part(-.057,.011,-.469,.039,.037,.087,0x594e39,ball,.27,0,-.4)
+ }
+ join(body)
+ let mat=body.children[0].material,prev=mat.onBeforeCompile
+ mat.customProgramCacheKey=()=> 'brushedSteel03'
+ mat.onBeforeCompile=s=>{
+ prev(s)
+ s.fragmentShader=s.fragmentShader.replace('#include <opaque_fragment>',`
+ float grain=fract(sin(dot(floor(modelPoint*1450.),vec3(3.43,12.7,1.3)))*1531.23);
+ vec3 dirEye=normalize(vViewPosition);
+ float rim=pow(1.-abs(dot(normal,dirEye)),3.);
+ vec3 skyRef=reflect(-dirEye,normal);
+ float tex=sin(modelPoint.z*505.)*sin(modelPoint.x*743.)*sin(modelPoint.y*268.);
+ float isSteel=step(vColor.r*.9,vColor.b);
+ vec3 edge=vec3(.77,.85,1.)*pow(max(0.,dot(skyRef,normalize(vec3(.3,1.,.2)))),13.);
+ float keyshine=pow(max(0.,dot(skyRef,normalize(vec3(-.72,.45,.36)))),24.);
+ outgoingLight+=isSteel*(vec3(.04,.053,.07)*smoothstep(.0,.6,skyRef.y)+edge*.18+keyshine*vec3(.42,.29,.12))*(.62+grain*.54);
+ outgoingLight+=vec3(.082,.092,.096)*rim*(.85+tex*.29);
+ outgoingLight*=.94+grain*.12;
+ #include <opaque_fragment>
+ `)}
+ if(!i){
+ let glass=new T.Mesh(new T.CircleGeometry(.039,40),new T.MeshBasicMaterial({transparent:true,opacity:.11,color:0x44b7d3,depthWrite:false}))
+ glass.position.set(0,.142,-.204);body.add(glass)
+ let sticker=document.createElement('canvas');sticker.width=256;sticker.height=64
+ let q=sticker.getContext('2d');q.font='bold 29px monospace';q.fillStyle='#dae0d9';q.fillText('A K R    04',12,34);q.fillStyle='#de8c28';q.fillRect(15,46,99,5)
+ let label=new T.Mesh(slab,new T.MeshBasicMaterial({map:new T.CanvasTexture(sticker),transparent:true}))
+ label.position.set(0,.086,-.143);label.scale.set(.069,.018,1);body.add(label)
+ }
+}

@@ -1,0 +1,24 @@
+from pathlib import Path
+import plistlib, zipfile, stat
+base=Path(__file__).resolve().parents[1]
+folder='Payload/NorthCape.app/'
+info={
+ 'CFBundleName':'NorthCape','CFBundleDisplayName':'Северный мыс','CFBundleExecutable':'NorthCape',
+ 'CFBundleIdentifier':'com.percenthydromancer.northcape','CFBundlePackageType':'APPL',
+ 'CFBundleDevelopmentRegion':'ru','CFBundleInfoDictionaryVersion':'6.0',
+ 'CFBundleSupportedPlatforms':['iPhoneOS'],'CFBundleVersion':'5','CFBundleShortVersionString':'0.5.0',
+ 'LSRequiresIPhoneOS':True,'UIRequiredDeviceCapabilities':['arm64'],'MinimumOSVersion':'16.0',
+ 'UISupportedInterfaceOrientations':['UIInterfaceOrientationLandscapeRight','UIInterfaceOrientationLandscapeLeft'],
+ 'UIRequiresFullScreen':True,'UIDeviceFamily':[1],'UIStatusBarHidden':True,'UILaunchScreen':{},
+ 'CFBundleIcons':{'CFBundlePrimaryIcon':{'CFBundleIconFiles':['Icon60']}}
+}
+def write(archive,name,data,executable=False):
+ meta=zipfile.ZipInfo(folder+name,(2026,1,1,0,0,0))
+ meta.external_attr=(stat.S_IFREG|(0o755 if executable else 0o644))<<16
+ meta.create_system=3
+ archive.writestr(meta,data,zipfile.ZIP_DEFLATED)
+with zipfile.ZipFile(base/'NorthCape-unsigned.ipa','w') as archive:
+ write(archive,'Info.plist',plistlib.dumps(info))
+ write(archive,'NorthCape',(base/'build/NorthCape').read_bytes(),True)
+ write(archive,'index.html',(base/'index.html').read_bytes())
+ for icon in (base/'ios').glob('Icon*.png'):write(archive,icon.name,icon.read_bytes())

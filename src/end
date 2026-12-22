@@ -1,0 +1,84 @@
+let menuMode=true,lightIndex=0,stormGain
+const dayStates=[
+ [0xffe6bc,4.9,0xe4f0ff,1.9,0x9dc3cc,.0078,0xfffcf8,-1.98,.03,0xffbf6b,.52,60,60],
+ [0xffbb75,4.45,0xf1edff,1.98,0xe0b68e,.0106,0xffcf9a,1.42,.075,0xff982f,.82,35,39],
+ [0xb6d5f7,2.4,0xbfd6ee,1.6,0x98b2bd,.017,0xabbeca,2.32,.68,0x8bc4e1,.17,28,92]]
+function changeLight(i){
+ lightIndex=i
+ lamps.forEach(a=>a.material.opacity=[.12,.74,.52][i])
+ ridge[0].color.setHex([0x738d99,0xb08474,0x597282][i]);ridge[1].color.setHex([0x98b4bd,0xeba276,0x72889a][i])
+ let [sc,si,hc,hi,fc,fd,col,angle,water,ray,strength]=dayStates[i]
+ sun.color.setHex(sc);sun.intensity=si;hemi.color.setHex(hc);hemi.intensity=hi
+ S.fog.color.setHex(fc);S.fog.density=denseFog?.032:fd
+ dome.material.map=i===1?gold:skyMap;dome.material.color.setHex(col);dome.rotation.y=angle
+ drops.material.opacity=water;rg.setDrawRange(0,[150,410,1200][i])
+ solar.material.color.setHex(ray);solar.material.opacity=strength;disc.visible=i!==2
+ terrainSky.value=dome.material.map;sunAngle.value.set(i===1?-.22:-.125,i===1?.2:.36,-1)
+ if(stormGain)stormGain.gain.setTargetAtTime([.32,.56,1.25][i],audio.currentTime,.25)
+ Array.from(modes.children).forEach((a,j)=>a.classList.toggle('on',j===i))
+ texturesReady=true
+}
+let denseFog=false
+mist.onclick=()=>{denseFog=!denseFog;mist.classList.toggle('on',denseFog);changeLight(lightIndex)}
+Array.from(modes.children).forEach((a,i)=>a.onclick=()=>changeLight(i))
+changeLight(1)
+help.onclick=()=>guide.hidden=false
+closeHelp.onclick=()=>guide.hidden=true
+lite.onclick=()=>{
+ lightMode=!lightMode;lite.textContent=lightMode?'Графика · Лёгкая':'Графика · Высокая'
+ R.shadowMap.enabled=!lightMode
+ S.traverse(o=>{if(o.material)o.material.needsUpdate=true})
+ texturesReady=true;resize()
+}
+aim.onclick=()=>{ads=!ads;aim.classList.toggle('on',ads)}
+sprint.onclick=()=>{run=!run;sprint.classList.toggle('on',run)}
+view.oncontextmenu=e=>e.preventDefault()
+let last=0
+function frame(t){
+let dt=min(.08,(t-last)/1000);last=t;time+=dt
+if(live)update(dt)
+if(menuMode){eye.x=C.aspect>1?6.56:5.54;eye.y=10.45+.055*sin(time*1.41);eye.z=50.4;renderDrone(eye,dt,2);eye.rig.rotation.set(.039,-2.64+.1*sin(time*.89),.075*sin(time*1.65));swarm.forEach(d=>renderDrone(d,dt,d.id))}
+zoom+=((ads&&weapon!==2&&!timer?1:0)-zoom)*min(1,dt*14)
+C.fov=61-zoom*24;C.updateProjectionMatrix()
+C.position.set(p.x,ground(p.x,p.z)+1.62+sin(walk)*.025,p.z);C.rotation.set(pitch,yaw,0,'YXZ')
+gun.visible=!airMode&&!menuMode
+if(menuMode){
+ C.position.set(6.5,10.8,53)
+ C.rotation.set(-.248,.52+.04*sin(.15*time),0,'YXZ')
+}
+if(airMode){C.position.set(eye.x,eye.y,eye.z);C.rotation.set(airPitch,airYaw,0,'YXZ')}
+tick.value=time
+let k=max(0,flash)*8,load=sin(timer/(weapon?1:1.75)*Math.PI)
+gun.position.set(((C.aspect<1?.102:.218)+.005*sin(walk*.5))*(1-zoom)-load*.12,-.253+.003*sin(time*3)*(1-zoom)-load*.09+zoom*(weapon?.179:.111),-.416+k*(weapon===2?-.32:.05))
+if(weapon===0){
+ const clip=arsenal[0].getObjectByName('magazine')
+ if(clip){clip.position.y=-.061-.39*load**2;clip.rotation.z=-.33*load}}
+gun.rotation.set(.068*(1-zoom)+k*.08,.167*(1-zoom)+load*.6,-load*1.25-k*(weapon===2?1:.05));muzzle.intensity=k>.54&&weapon!==2?5:0
+blast.visible=muzzle.intensity>0;blast.position.set(0,0,weapon?-.28:-.98);blast.scale.set(.36,.36,1)
+if(zoom>.7&&hit<=0){cross.textContent='•';cross.style.color='#ff4324'}
+for(let a of units){
+let h=ground(a.x,a.z),d=dist(p,a)
+a.a.visible=a.shade.visible=d<78&&(d>.66||a.hp<=0)
+a.tag.visible=!menuMode&&a.a.visible&&(a.ally||a.seen>clock||d<33&&clear(p,a))
+a.beam.visible=false
+if(!a.a.visible||animateBody(a,h,d))continue
+let moving=live&&hypot(a.x-a.ox,a.z-a.oz)>.004
+a.step+=dt*9
+let b=a.target&&a.target.hp>0?a.target:a.ally?null:p
+a.a.rotation.y=b?Math.atan2(a.x-b.x,a.z-b.z):yaw
+a.a.children[1].rotation.x=moving?sin(a.step)*.49:.19
+a.a.children[2].rotation.x=-a.a.children[1].rotation.x
+a.a.position.set(a.x,h+(moving?.034*abs(sin(a.step)):0),a.z);a.tag.scale.setScalar(airMode?3.5:1);a.tag.position.set(a.x,h+2.17,a.z);let q=a.a.rotation.y
+if(a.burst>0){a.burst-=dt;a.beam.visible=true;a.beam.position.set(a.x-sin(q)*1.13,h+1.452,a.z-cos(q)*1.13)}
+a.shade.rotation.x=-1.571-Math.atan(ground(a.x,a.z+.5)-ground(a.x,a.z-.5))
+a.shade.rotation.y=Math.atan(ground(a.x+.5,a.z)-ground(a.x-.5,a.z))
+a.shade.position.set(a.x-.08,h+.055,a.z+.13)}
+for(let [o,r] of tiles)o.visible=!(lightMode&&o.geometry===blade)&&C.position.distanceTo(o.boundingSphere.center)<(lightMode?r*.59:r)+o.boundingSphere.radius;weather(dt);shadeWorld();R.render(S,C);requestAnimationFrame(frame)}
+frame(0)
+}
+</script><!-- CC0 scenery textures from Poly Haven: Kloofendal 48d Partly Cloudy PureSky, Weathered Planks, Rough Plaster 03, Grass Ground, Brown Mud 02, Asphalt 02, Gravel Ground 01, Clay Roof Tiles, Roof Slates 02, Weathered Plank Siding, Rocky Terrain 02.
+Three.js Copyright 2010-2023 Three.js Authors
+Permission is hereby granted, free of charge, to any person obtaining a copy of this software and associated documentation files (the "Software"), to deal in the Software without restriction, including without limitation the rights to use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies of the Software, and to permit persons to whom the Software is furnished to do so, subject to the following conditions:
+The above copyright notice and this permission notice shall be included in all copies or substantial portions of the Software.
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
+--></html>

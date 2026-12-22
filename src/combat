@@ -1,0 +1,114 @@
+let prisoners=0,candidate=null,woundParticles=[],stains=[]
+const dropsGeo=new T.BufferGeometry,spots=new Float32Array(600)
+spots.fill(-500)
+dropsGeo.setAttribute('position',new T.BufferAttribute(spots,3))
+let spray=new T.Points(dropsGeo,new T.PointsMaterial({color:0x9e090e,size:.066,transparent:true,opacity:.91}))
+spray.frustumCulled=false;S.add(spray)
+const clothBlood=document.createElement('canvas')
+clothBlood.width=clothBlood.height=256
+let bc=clothBlood.getContext('2d')
+bc.fillStyle='#670915'
+for(let i=0;i<195;i++){
+ const a=rand()*6.28,rad=rand()*118
+ bc.beginPath();bc.arc(128+cos(a)*rad,128+sin(a)*rad*.79,max(1,(82-rad)*rand()*.45+rand()*3.5),0,6.29);bc.fill()
+}
+let poolMap=new T.CanvasTexture(clothBlood);poolMap.colorSpace=T.SRGBColorSpace
+const poolMat=new T.MeshBasicMaterial({map:poolMap,transparent:true,opacity:.92,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-2})
+function bleed(a,fatal){
+ let x=a.x,z=a.z,y=ground(x,z)
+ for(let i=0;i<(fatal?44:23);i++)woundParticles.push({x,y:y+1.24,z,vx:rand()*3-1.5,vy:rand()*3,vz:rand()*3-1.5})
+ woundParticles=woundParticles.slice(-200)
+ let m=stains.length>=48?stains.shift():new T.Mesh(slab,poolMat)
+ m.position.set(x,y+.045,z);m.rotation.set(-1.571-Math.atan(ground(x,z+.5)-ground(x,z-.5)),Math.atan(ground(x+.5,z)-ground(x-.5,z)),rand()*6)
+ m.userData.start=clock;m.userData.limit=fatal?1.98:.64;m.scale.setScalar(.12)
+ S.add(m);stains.push(m)
+}
+function updateFX(dt){
+ let k=0
+ for(let b of woundParticles){
+ b.vy-=10*dt;b.x+=b.vx*dt;b.z+=b.vz*dt;b.y+=dt*b.vy
+ if(b.y<ground(b.x,b.z))continue
+ spots[k++]=b.x;spots[k++]=b.y;spots[k++]=b.z}
+ woundParticles=woundParticles.filter(b=>b.y>ground(b.x,b.z))
+ dropsGeo.setDrawRange(0,k/3);dropsGeo.attributes.position.needsUpdate=true
+ for(let m of stains)m.scale.setScalar(.12+m.userData.limit*sm((clock-m.userData.start)/1.8))
+}
+function yieldEnemy(a){
+ a.state='yield';a.target=null;a.burst=0;a.tag.material.color.setHex(0xfaffff)
+ a.rifle=a.a.children[5]
+ a.rifle.visible=false
+ const fallen=a.rifle.clone()
+ fallen.visible=true;fallen.position.set(a.x+.42,ground(a.x+.42,a.z)+.09,a.z+.44)
+ fallen.rotation.set(0,rand()*2,1.57);fallen.translateY(-1.414)
+ S.add(fallen)
+ notifyPilot('Противник сдался. Подойди ближе.',2.1)
+}
+function hurtUnit(a,amount,source){
+ if(a.state==='prisoner'||a.hp<=0)return
+ a.hp=max(0,a.hp-amount)
+ bleed(a,!a.hp)
+ if(a.hp===0){
+ a.state='down';a.at=clock;a.burst=0
+ const dx=a.x-source.x,dz=a.z-source.z
+ a.fall=Math.atan2(dx,dz);a.side=rand()-.5
+ a.a.rotation.order='YXZ'
+ }else if(!a.ally&&!a.state&&a.hp<=25&&a.willYield)yieldEnemy(a)
+}
+function ask(){
+ if(!live||airMode||!candidate||candidate.hp<=0||candidate.state==='prisoner')return
+ if(!candidate.state){yieldEnemy(candidate);held=false;return}
+ if(candidate.state==='yield'&&dist(candidate,p)<3.2&&clear(p,candidate)){
+ candidate.state='prisoner';candidate.tag.visible=false;prisoners++;candidate=null
+ notifyPilot('Пленный под охраной',1.8);tone(630,890,.23,.05)}
+}
+take.onclick=ask
+function interaction(){
+ candidate=null;let score=Infinity
+ if(!airMode)for(let a of units){
+ if(a.ally||a.hp<=0||a.state==='prisoner')continue
+ let d=dist(p,a),facing=cos(Math.atan2(p.x-a.x,p.z-a.z)-yaw)
+ if(d>11||facing<(a.state?.28:.94)||!clear(p,a))continue
+ let rank=(1-facing)*6+d-(a.state&&d<3.2?10:0)
+ if(rank<score){candidate=a;score=rank}}
+ take.hidden=!candidate
+ if(candidate)take.textContent=candidate.state?(dist(p,candidate)<3.2?'F  ·  Взять в плен':'Подойти   '+Math.ceil(dist(p,candidate))+' м'):'F  ·  Сдаться!'
+ captives.textContent='ПЛЕННЫХ '+prisoners
+}
+function animateBody(a,h,d){
+ const o=a.a,left=o.children[3],right=o.children[4]
+ if(a.state==='down'){
+ const t=clock-a.at,f=cl(t/.66),r=min(1,f*f*1.35),bounce=max(0,sin((t-.58)*19))*Math.exp(-max(0,t-.58)*9)*.064
+ a.tag.visible=false;a.beam.visible=false
+ o.rotation.set(-r*1.55+bounce,a.fall,a.side*r*.23,'YXZ')
+ o.position.set(a.x,h+.22*r+bounce,a.z)
+ o.children[1].rotation.x=.29*r;o.children[2].rotation.x=-.14*r
+ left.rotation.set(0,0,-1.24*r);right.rotation.set(0,0,1.09*r)
+ a.shade.position.set(a.x,h+.025,a.z+.67);return true}
+ if(a.state){
+ a.tag.visible=a.state==='yield'&&d<35
+ a.tag.position.set(a.x,h+2.25,a.z);a.tag.scale.setScalar(1.7)
+ left.rotation.set(1.02,0,-.8,"ZXY");right.rotation.set(1.02,0,.8,"ZXY")
+ o.position.set(a.x,h,a.z);o.rotation.y=Math.atan2(a.x-p.x,a.z-p.z)
+ o.children[1].rotation.x=.1;o.children[2].rotation.x=-.1
+ if(a.state==='prisoner'){o.rotation.y+=Math.PI;left.rotation.z=-.42;right.rotation.z=.42}
+ a.shade.position.set(a.x,h+.04,a.z);return true}
+ return false
+}
+let soundBed
+function shotSound(type,distance,pan){
+ if(!audio)return
+ if(!soundBed){soundBed=audio.createBuffer(1,audio.sampleRate,audio.sampleRate)
+ let ar=soundBed.getChannelData(0)
+ for(let i=0;i<ar.length;i++)ar[i]=rand()*2-1}
+ const now=audio.currentTime,vol=.39/(1+distance*.21),pitchScale=(type?1.32:1)*(.93+rand()*.12)
+ const out=audio.createStereoPanner()
+ out.pan.value=max(-1,min(1,pan))
+ out.connect(audio.destination)
+ for(let [delay,hz,duration,level] of [[0,3600,.052,.77],[.006,880,.33,1],[.018,230,.38,1.38],[.079,5900,.043,.19],[.123,900,.51,.22],[.26,540,.61,.12]]){
+  let start=now+delay,src=audio.createBufferSource(),filter=audio.createBiquadFilter(),gain=audio.createGain()
+  src.buffer=soundBed;filter.type='lowpass';filter.frequency.value=hz*pitchScale;src.connect(filter);filter.connect(gain);gain.connect(out)
+  gain.gain.setValueAtTime(vol*level,start);gain.gain.exponentialRampToValueAtTime(.0001,start+duration)
+  src.start(start,rand()*.25,duration)
+ }
+ setTimeout(()=>out.disconnect(),1200)
+}

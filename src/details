@@ -1,0 +1,98 @@
+function sign(x,z,text,angle=.17){
+ const w=3.6,h=.87,cn=document.createElement('canvas');cn.width=1024;cn.height=248
+ let ctx=cn.getContext('2d')
+ ctx.fillStyle='#13507a';ctx.fillRect(0,0,1024,248);ctx.strokeStyle='#e7e8e2';ctx.lineWidth=9
+ ctx.strokeRect(12,12,1000,224)
+ ctx.fillStyle='white';ctx.font='bold 80px Arial';ctx.textAlign='center';ctx.textBaseline='middle'
+ ctx.fillText(text,512,127,900)
+ for(let i=0;i<3200;i++){ctx.fillStyle=i%2?'#ffffff30':'#00000035';ctx.fillRect(rand()*1024,rand()*248,rand()*6,rand()*4)}
+ const a=new T.CanvasTexture(cn);a.colorSpace=T.SRGBColorSpace;a.anisotropy=4
+ const mat=new T.MeshBasicMaterial({map:a})
+ const m=new T.Mesh(slab,mat),y=ground(x,z)+2.13
+ m.position.set(x,y,z);m.scale.set(w,h,1);m.rotation.y=angle;S.add(m)
+ put(x-.055*sin(angle),y,z-.055*cos(angle),w,.87,.084,0x737771,cube,'plain',0,angle)
+ for(let j of [-1,1])put(x+j*1.35*cos(angle),y-1.11,z-j*1.35*sin(angle)-.11,.095,2.77,.095,0x8c9393,round)
+}
+sign(road(50)+6.65,50,'СЕВЕРНЫЙ МЫС',-.2)
+sign(road(-18)+6.55,-18,'←  РАДИОУЗЕЛ',-.32)
+sign(road(-51)+6,-51,'МАЯК  →',-.1)
+function rail(a,b,j){
+ for(let z=a;z<b;z+=2){
+ let ux=road(z)+j*3.93,vx=road(z+2)+j*3.93,uy=ground(ux,z),vy=ground(vx,z+2)
+ let ang=Math.atan2(vx-ux,2),len=hypot(2,vx-ux,vy-uy)
+ put(ux,uy+.37,z,.11,1,.13,0x616566)
+ for(let [offset,tilt,col] of [[.62,.45,0x69717a],[.71,-.43,0xcacdd2],[.8,.46,0x8c9399],[.89,-.42,0xc9d2d7]])
+ put((ux+vx)*.5-j*.1,(uy+vy)*.5+offset,z+1,.065,.114,len+.013,col,cube,'plain',tilt*j,ang,-Math.asin((vy-uy)/len))
+ if((z-a)%6===0){
+ put(ux,uy+.98,z,.09,.26,.1,0x3e4441);put(ux,uy+1.02,z+.06,.08,.102,.016,j===1?0xff5943:0xfff3cd,cube,'lit')}
+ blocks.push({x:(ux+vx)/2,z:z+1,w:.33,d:2,h:(uy+vy)/2+.9})
+ shade(ux,z,.7,.7,.55)
+}}
+rail(46,74,-1);rail(60,80,1);rail(-16,10,1);rail(-69,-41,-1)
+for(let z=-85;z<80;z+=8){
+ for(let j of [-1,1]){
+ let x=road(z)+j*4.29,y=ground(x,z)
+ if(near(x,z)||abs(z-sideRoad(x))<6||z>42)continue
+ put(x,y+.43,z,.155,.96,.115,0xeaeae3)
+ put(x,y+.748,z,.162,.232,.124,0x222525)
+ put(x,y+.752,z+.07,.096,.088,.011,j>0?0xff4933:0xe9f3f5,cube,'lit')
+ }}
+for(let [x,z,n] of [[-12.4,51,13],[4.4,40,9],[3.6,20,13],[-24,32,14],[18,-8,19],[-31,-44,8],[30,-48,11]]){
+ for(let j=0;j<n;j++){
+ let v=z-j*.39,y=ground(x,v)
+ if(abs(x-road(v))<4.2||near(x,v)||j%13===5)continue
+ put(x,y+.63,v,.084,1.21+.11*sin(j*6),.35,0xf4ddbe,cube,'timber',sin(j*3)*.07)
+ for(let l of [.33,.96])put(x+.08,y+l,v,.09,.104,.43,0xa48e74,cube,'timber')
+ }}
+// Cargo trucks at the turnouts
+function truck(x,z,sign){
+ const y=ground(x,z)+.04
+ function panel(u,v,t,w,h,d,c,geo=cube,rx=0,rz=0){put(x+u*sign,y+v,z+t*sign,w,h,d,c,geo,'plain',rz,0,rx*sign)}
+ let cab=0x5d6651,dark=0x262b2c,blacktop=0x181b1a
+ panel(0,.71,0,2.2,.23,5.85,dark)
+ panel(0,1.52,1.62,2.23,1.34,1.72,cab);panel(0,2.27,1.62,2.3,.16,1.79,cab)
+ panel(0,1.26,2.68,2.18,.56,.81,cab)
+ panel(0,1.89,2.477,2.08,.64,.053,0x243b43,cube,-.07)
+ panel(0,1.91,2.53,.094,.72,.084,cab)
+ panel(0,1.14,3.124,1.51,.45,.086,dark);panel(0,.795,3.17,2.42,.24,.25,0x393e3d)
+ for(let i=0;i<6;i++)panel(0,1+i*.06,3.17,1.39,.026,.057,cab)
+ for(let j of [-1,1]){
+ panel(j*1.12,1.88,1.71,.04,.62,1.15,0x22343a)
+ panel(j*1.12,1.47,1.32,.08,.067,.24,dark)
+ panel(j*1.24,2.05,2.22,.47,.031,.039,dark)
+ panel(j*1.44,1.9,2.25,.135,.34,.154,dark)
+ panel(j*.91,1.24,3.102,.22,.21,.076,0xffdc91)
+ panel(j*.95,1.07,3.102,.11,.08,.073,0xdd841c)
+ for(let v of [-2.12,-.83,2.03]){
+ panel(j*1.01,.555,v,1.13,.53,1.13,blacktop,round,0,1.57)
+ panel(j*1.26,.555,v,.67,.092,.67,cab,round,0,1.57)
+ panel(j*1.307,.555,v,.3,.13,.3,dark,round,0,1.57)
+ }
+ for(let k=0;k<6;k++)panel(j*1.146,1.43,.57-k*.685,.087,.79,.095,dark)
+ }
+ panel(0,1.4,-1.2,2.25,.76,3.54,cab)
+ panel(0,2.03,-1.2,2.18,.54,3.38,0x686b55)
+ for(let j of [-1,1])panel(j*.57,2.45,-1.2,1.18,.33,3.45,0x5d6049,cube,0,-j*.31)
+ for(let i=0;i<6;i++)panel(0,2.065,.43-i*.66,2.215,.63,.057,0x393d30)
+ shadow(x,z,2.9,6.3,2.55);blocks.push({x,z,w:2.5,d:6.25,h:y+2.55})
+}
+truck(road(41)-5.34,41,1);truck(-28,-33,-1);truck(26,-56,1)
+// Dense tufts, seed heads, flowers along the lanes
+let rng=89313
+const fRand=()=>((rng=16807*rng%2147483647)/2147483647)
+const tuftCanvas=document.createElement('canvas')
+tuftCanvas.width=384;tuftCanvas.height=192
+const tg=tuftCanvas.getContext('2d')
+for(let i=0;i<440;i++){
+ let x=fRand()*331+28,d=fRand()*104-52,h=55+fRand()*121
+ tg.beginPath();tg.moveTo(x-3,192);tg.quadraticCurveTo(x,192-h*.6,x+d,192-h);tg.quadraticCurveTo(x+3,192-h*.5,x+3,192)
+ tg.fillStyle=['#a2ad54','#687d38','#8e943d','#c5b568','#546325','#79782d'][Math.floor(fRand()*6)];tg.fill()
+ if(i%11===1){tg.beginPath();tg.moveTo(x+d,192-h);tg.lineTo(x+d*1.1,172-h);tg.strokeStyle='#d5c983';tg.lineWidth=3;tg.stroke()}}
+let tuftMap=new T.CanvasTexture(tuftCanvas);tuftMap.colorSpace=T.SRGBColorSpace
+mats.tuft=new T.MeshBasicMaterial({map:tuftMap,alphaTest:.49,side:T.DoubleSide})
+for(let i=0;i<4400;i++){
+ let z=fRand()*188-94,x=i<1700?road(z)+(i%2?1:-1)*(3.76+fRand()*3.7):fRand()*188-94
+ if(abs(x-road(z))<3.68||abs(z-sideRoad(x))<3.68||near(x,z))continue
+ let h=.21+fRand()*.52
+ put(x,ground(x,z)+h*.32,z,h*2.7,h,1,fRand()<.44?0xdcdcba:0xaeb797,slab,'tuft',0,3.14*fRand())
+}

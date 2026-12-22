@@ -1,0 +1,27 @@
+<div id="warningScreen" role="dialog" aria-modal="true" aria-labelledby="warnTitle">
+<div class="noticeCard">
+<div class="redline"><span>18+</span> СЕВЕРНЫЙ МЫС　/　05</div>
+<h2 id="warnTitle">Предупреждение</h2>
+<p>В игре много крови. Есть сцены вооружённых столкновений, ранений и гибели персонажей. Звучат громкие выстрелы, на экране бывают яркие вспышки.</p>
+<label><input id="readWarning" type="checkbox" autocomplete="off"> Я прочитал предупреждение и хочу продолжить</label>
+<button id="acceptWarning" disabled>Принять</button>
+<div id="bootMessage" role="status"></div>
+</div></div>
+<script>
+const confirmRead=document.getElementById('readWarning'),acceptWarning=document.getElementById('acceptWarning')
+confirmRead.checked=false
+confirmRead.onchange=()=>acceptWarning.disabled=!confirmRead.checked
+acceptWarning.onclick=()=>{
+ if(!confirmRead.checked)return
+ acceptWarning.disabled=confirmRead.disabled=true
+ acceptWarning.textContent='Загрузка…'
+ setTimeout(()=>{
+ try{
+ if(!document.getElementById('view').getContext('webgl2',{antialias:true,powerPreference:'high-performance'}))throw new Error('Включи WebGL 2 или открой игру в Safari или Chrome.')
+ startCape()
+ document.getElementById('warningScreen').hidden=true
+ document.getElementById('menu').inert=false
+ }catch(e){bootMessage.textContent='Не удалось запустить игру. '+e.message;acceptWarning.textContent='Повторить';acceptWarning.disabled=false;confirmRead.disabled=false;console.error(e)}
+ },60)
+}
+</script>
