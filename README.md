@@ -5,7 +5,7 @@
 ## Версия 0.8
 
 * [Скачать IPA для iPhone](https://raw.githubusercontent.com/PercentHydromancer/Gta6/main/downloads/NorthCape-08.ipa) · 102 МБ. Нужна подпись под устройство с iOS 16 или новее.
-* [Скачать ZIP для браузера](https://raw.githubusercontent.com/PercentHydromancer/Gta6/main/downloads/NorthCape-07-Web.zip) · 2,4 МБ. Распакуйте и откройте index.html в браузере с WebGL 2. Этот вариант содержит облегчённые текстуры.
+* [Скачать ZIP для браузера](https://raw.githubusercontent.com/PercentHydromancer/Gta6/main/downloads/NorthCape-08-Web.zip) · 2,4 МБ. Распакуйте и откройте index.html в браузере с WebGL 2. Этот вариант содержит облегчённые текстуры.
 * [Предыдущая версия 0.7](https://github.com/PercentHydromancer/Gta6/releases/tag/v0.7.0)
 
 В меню доступен режим 4K. В компактной версии кнопка «4K ↓» включает подгрузку текстур с GitHub по мере движения. Может потребоваться несколько сотен мегабайт трафика. При отсутствии сети базовый HD остаётся доступен. Для полностью автономной сборки с текстурами и стереодорожками WAV воспользуйтесь инструкцией ниже.
