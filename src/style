@@ -68,3 +68,31 @@
  .flying #raiseCam{top:26%}.flying #lowerCam{top:68%}
  .flying.handset #pad{top:50%;left:calc(50vw - min(36vw,75.6vh));transform:translate(-50%,-50%);opacity:.14}
 }
+/* Touch layout. The centre remains free for aiming. */
+#hud button,#settings button,.actions button{border-radius:14px;min-height:44px;min-width:44px;display:inline-flex;align-items:center;justify-content:center;gap:6px;box-shadow:0 3px 12px #0003,inset 0 1px #ffffff1c}
+#hud button{background:#0c181ed4;color:#f1f7f7;border:1px solid #ebf5ff42;padding:8px 12px;font:700 12px Arial}
+#hud button:active,#hud button.on,#hud #take{background:#ffce7b;color:#191e20}
+#hud button:before,#settings button:before,.actions button:before,#acceptWarning:before,#closeHelp:before{font:18px "Apple Color Emoji","Noto Color Emoji","Segoe UI Emoji",sans-serif;line-height:1;content:var(--icon)}
+#pause{--icon:'⏸️'}#uav{--icon:'🚁'}#raiseCam{--icon:'⬆️'}#lowerCam{--icon:'⬇️'}#fpv{--icon:'📹'}#take{--icon:'🏳️'}#sprint{--icon:'🏃'}#fire{--icon:'🔥'}#aim{--icon:'🎯'}#heal{--icon:'🩹'}#reload{--icon:'🔄'}
+#belt button:first-child{--icon:'🪖'}#belt button:nth-child(2){--icon:'🔫'}#belt button:last-child{--icon:'🔪'}
+#modes button:first-child{--icon:'🌤️'}#modes button:nth-child(2){--icon:'🌅'}#modes button:last-child{--icon:'🌧️'}#mist{--icon:'🌫️'}#sharp{--icon:'💎'}#lite{--icon:'🖥️'}#go{--icon:'▶️'}#help{--icon:'🎮'}#acceptWarning{--icon:'✅'}#closeHelp{--icon:'👍'}
+#hud #fire,#hud #aim,#hud #sprint,#pad{border-radius:50%;background:#0b1b228c}
+#hud #fire{border:2px solid #ffbd70;background:radial-gradient(circle,#ac522080,#42190999);bottom:26%;right:5%}
+#hud #fire:before{font-size:30px}#hud #sprint:after{content:none}
+#hud #sprint,#hud #aim{bottom:51%;width:14vmin;height:14vmin}
+#hud #sprint:before,#hud #aim:before{font-size:24px}
+#hud #aim{right:7%}#hud #sprint{left:8%}
+#hud #sprint.on,#hud #aim.on{background:#e4af53c9;border-color:#fff3b7}
+#pad{bottom:25%;width:23vmin;height:23vmin;box-shadow:inset 0 0 24px #051a2188}
+#dot{background:#e7f5eea3;border:1px solid #fffb}
+#hud #heal{color:#a6f4cd}#stats i{margin:5px 0 8px}#hud #stats,#hud #ammo,#hud #belt{bottom:max(3%,env(safe-area-inset-bottom))}
+#hud #belt{gap:5px}#hud #belt button{padding:9px 12px}
+#hud #count{margin-bottom:4px}#hud #uav{right:calc(3% + 52px)}
+#hud:not(.flying) :is(#raiseCam,#lowerCam,#fpv),#hud.flying :is(#aim,#sprint,#fire,#heal){display:none}
+#hud #task{top:3%;font-size:11px;letter-spacing:.7px;background:#08181dc9;border:1px solid #fc63;border-radius:12px}
+#menu{padding:4vh max(5vw,env(safe-area-inset-left));overflow:auto;background:linear-gradient(95deg,#061117f7,#0b171ebd 39%,transparent 79%)}
+#menu #settings{gap:6px;max-width:485px}#menu #settings button{font-size:12px;padding:8px 12px}
+#menu .actions{margin-top:14px}#menu #go{background:#ffc268;color:#171e20}
+@media(max-height:450px){#menu #brief{font-size:12px;margin:2px 0 10px}#menu #settings button{padding:6px 9px;min-height:38px}#menu h1{margin:7px 0}#menu .actions{margin-top:8px}#hud #belt button{padding:7px}#hud #map{width:24vmin;height:24vmin}#hud #map.big{width:82vmin;height:82vmin}}
+@media(pointer:fine){#hud :is(#aim,#sprint,#fire){display:none}}
+@media(orientation:portrait){#hud #belt{bottom:14%}#hud #task{top:4%;left:58%}#hud #aim,#hud #sprint{bottom:44%}#hud #stats i{width:32vw}}

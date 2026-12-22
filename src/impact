@@ -1,0 +1,54 @@
+// Raycast against the posed body. The weapon is a separate group.
+const hitRay=new T.Raycaster()
+function traceBody(a,origin,direction,range){
+ let v=new V(a.x,ground(a.x,a.z)+.96,a.z).sub(origin),t=v.dot(direction)
+ if(t<0||t>range+1||v.addScaledVector(direction,-t).lengthSq()>2.35)return
+ hitRay.set(origin,direction);hitRay.far=range
+ a.a.updateWorldMatrix(true,true)
+ let result=hitRay.intersectObjects(a.a.children.slice(0,5),true)[0]
+ if(!result)return
+ let node=result.object,head=false
+ while(node.parent!==a.a){if(node.name==='helmet')head=true;node=node.parent}
+ const index=a.a.children.indexOf(node),part=head?'head':index===0?'body':index<3?'leg':'arm'
+ return {part,side:index%2?-1:1,distance:result.distance,point:result.point}
+}
+function damageAt(a,impact,weaponIndex){
+ const {part,side,point}=impact
+ let scale={head:2.6,body:1,arm:.56,leg:.69}[part]
+ a.reaction=clock;a.hitSide=side
+ if(part==='leg')a.limp=side
+ if(part==='arm'){a.weakArm=side;a.cd=max(a.cd,1.3)}
+ hurtUnit(a,Math.round([40,55,120][weaponIndex]*scale),p,point)
+ if(!a.state&&part==='leg')a.cd=max(.56,a.cd)
+}
+function perceiveHit(a){
+ if(a.reaction==null)return 0
+ let t=clock-a.reaction
+ return t<.47?sin(t*10)*Math.exp(-5*t):0
+}
+// Short filtered transients, different contact layers for cloth, metal and terrain.
+function contact(freq,sec,amp,type='bandpass',pan=0){
+ if(!audio)return
+ if(!soundBed){
+  soundBed=audio.createBuffer(1,audio.sampleRate,audio.sampleRate)
+  let data=soundBed.getChannelData(0)
+  for(let i=0;i<data.length;i++)data[i]=rand()*2-1
+ }
+let src=audio.createBufferSource(),filter=audio.createBiquadFilter(),gain=audio.createGain(),lr=audio.createStereoPanner(),now=audio.currentTime
+ src.buffer=soundBed;filter.type=type;filter.frequency.value=freq*(.89+rand()*.22);filter.Q.value=1.45
+ lr.pan.value=pan;src.connect(filter);filter.connect(gain);gain.connect(lr);lr.connect(audio.destination)
+ gain.gain.setValueAtTime(amp,now);gain.gain.exponentialRampToValueAtTime(.0001,now+sec)
+ src.start(now,rand()*.45,sec);src.onended=()=>lr.disconnect()
+}
+function footfall(n){
+ const d=allRoads(p.x,p.z),side=n%2?.19:-.19
+ const boards=trenches.some(([x,z,k])=>abs(p.x-x)<1.5&&abs(p.z-z)<k)
+ contact(boards?270:d<3?155:115,.135,.5,'lowpass',side)
+ contact(boards?1420:d<3?980:3650,d<3?.1:.24,d<3?.085:.06,'bandpass',side)
+ if(lightIndex===2)contact(5400,.206,.06,'bandpass',side)
+ if(run||keys.ShiftLeft)contact(6800,.067,.023,'highpass',-side)
+}
+function slideSound(){
+ contact(1480,.09,.24);contact(5400,.055,.119)
+ tone(530,194,.069,.049)
+}

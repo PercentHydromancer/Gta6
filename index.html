@@ -90,19 +90,47 @@
  .flying #raiseCam{top:26%}.flying #lowerCam{top:68%}
  .flying.handset #pad{top:50%;left:calc(50vw - min(36vw,75.6vh));transform:translate(-50%,-50%);opacity:.14}
 }
+/* Touch layout. The centre remains free for aiming. */
+#hud button,#settings button,.actions button{border-radius:14px;min-height:44px;min-width:44px;display:inline-flex;align-items:center;justify-content:center;gap:6px;box-shadow:0 3px 12px #0003,inset 0 1px #ffffff1c}
+#hud button{background:#0c181ed4;color:#f1f7f7;border:1px solid #ebf5ff42;padding:8px 12px;font:700 12px Arial}
+#hud button:active,#hud button.on,#hud #take{background:#ffce7b;color:#191e20}
+#hud button:before,#settings button:before,.actions button:before,#acceptWarning:before,#closeHelp:before{font:18px "Apple Color Emoji","Noto Color Emoji","Segoe UI Emoji",sans-serif;line-height:1;content:var(--icon)}
+#pause{--icon:'⏸️'}#uav{--icon:'🚁'}#raiseCam{--icon:'⬆️'}#lowerCam{--icon:'⬇️'}#fpv{--icon:'📹'}#take{--icon:'🏳️'}#sprint{--icon:'🏃'}#fire{--icon:'🔥'}#aim{--icon:'🎯'}#heal{--icon:'🩹'}#reload{--icon:'🔄'}
+#belt button:first-child{--icon:'🪖'}#belt button:nth-child(2){--icon:'🔫'}#belt button:last-child{--icon:'🔪'}
+#modes button:first-child{--icon:'🌤️'}#modes button:nth-child(2){--icon:'🌅'}#modes button:last-child{--icon:'🌧️'}#mist{--icon:'🌫️'}#sharp{--icon:'💎'}#lite{--icon:'🖥️'}#go{--icon:'▶️'}#help{--icon:'🎮'}#acceptWarning{--icon:'✅'}#closeHelp{--icon:'👍'}
+#hud #fire,#hud #aim,#hud #sprint,#pad{border-radius:50%;background:#0b1b228c}
+#hud #fire{border:2px solid #ffbd70;background:radial-gradient(circle,#ac522080,#42190999);bottom:26%;right:5%}
+#hud #fire:before{font-size:30px}#hud #sprint:after{content:none}
+#hud #sprint,#hud #aim{bottom:51%;width:14vmin;height:14vmin}
+#hud #sprint:before,#hud #aim:before{font-size:24px}
+#hud #aim{right:7%}#hud #sprint{left:8%}
+#hud #sprint.on,#hud #aim.on{background:#e4af53c9;border-color:#fff3b7}
+#pad{bottom:25%;width:23vmin;height:23vmin;box-shadow:inset 0 0 24px #051a2188}
+#dot{background:#e7f5eea3;border:1px solid #fffb}
+#hud #heal{color:#a6f4cd}#stats i{margin:5px 0 8px}#hud #stats,#hud #ammo,#hud #belt{bottom:max(3%,env(safe-area-inset-bottom))}
+#hud #belt{gap:5px}#hud #belt button{padding:9px 12px}
+#hud #count{margin-bottom:4px}#hud #uav{right:calc(3% + 52px)}
+#hud:not(.flying) :is(#raiseCam,#lowerCam,#fpv),#hud.flying :is(#aim,#sprint,#fire,#heal){display:none}
+#hud #task{top:3%;font-size:11px;letter-spacing:.7px;background:#08181dc9;border:1px solid #fc63;border-radius:12px}
+#menu{padding:4vh max(5vw,env(safe-area-inset-left));overflow:auto;background:linear-gradient(95deg,#061117f7,#0b171ebd 39%,transparent 79%)}
+#menu #settings{gap:6px;max-width:485px}#menu #settings button{font-size:12px;padding:8px 12px}
+#menu .actions{margin-top:14px}#menu #go{background:#ffc268;color:#171e20}
+@media(max-height:450px){#menu #brief{font-size:12px;margin:2px 0 10px}#menu #settings button{padding:6px 9px;min-height:38px}#menu h1{margin:7px 0}#menu .actions{margin-top:8px}#hud #belt button{padding:7px}#hud #map{width:24vmin;height:24vmin}#hud #map.big{width:82vmin;height:82vmin}}
+@media(pointer:fine){#hud :is(#aim,#sprint,#fire){display:none}}
+@media(orientation:portrait){#hud #belt{bottom:14%}#hud #task{top:4%;left:58%}#hud #aim,#hud #sprint{bottom:44%}#hud #stats i{width:32vw}}
 </style>
-<canvas id=view></canvas><div id=veil></div><main id=hud hidden><canvas id=map width=420 height=420></canvas><div id=task></div><button id=uav aria-label="Дрон, клавиша Q">Дрон</button><div id=alertBox hidden></div><button id=fpv>FPV  ·  V</button><div id=tele><span id=altitude></span><i></i></div><button id=raiseCam>+ 4 м</button><button id=lowerCam>− 4 м</button><button id=pause>II</button><div id=cross>+</div><div id=msg></div>
-<button id=take hidden>Взять в плен</button><button id=aim>◎</button><button id=sprint>Бег</button><div id=pad><div id=dot></div></div><button id=fire>ОГОНЬ</button>
-<div id=stats><span id=life></span><span id=captives></span><i><b id=bar></b></i><button id=heal></button></div><div id=belt><button>1 АКР</button><button>2 ПМ</button><button>3 Нож</button></div><div id=ammo><div id=count></div><button id=reload>R • Зарядить</button></div></main>
+<canvas id=view></canvas><div id=veil></div><main id=hud hidden><canvas id=map width=420 height=420></canvas><div id=task></div><button id=uav aria-label="Дрон, клавиша Q">Дрон</button><div id=alertBox hidden></div><button id=fpv>FPV  ·  V</button><div id=tele><span id=altitude></span><i></i></div><button id=raiseCam>+ 4 м</button><button id=lowerCam>− 4 м</button><button id=pause aria-label="Пауза"></button><div id=cross>+</div><div id=msg></div>
+<button id=take hidden>Взять в плен</button><button id=aim aria-label="Прицел"></button><button id=sprint aria-label="Бег"></button><div id=pad><div id=dot></div></div><button id=fire aria-label="Огонь"></button>
+<div id=stats><span id=life></span><span id=captives></span><i><b id=bar></b></i><button id=heal></button></div><div id=belt><button>АКР</button><button>ПМ</button><button>Нож</button></div><div id=ammo><div id=count></div><button id=reload>Зарядить</button></div></main>
 <section id=menu inert>
-<div class=brand><svg width="37" height="37" viewBox="0 0 42 42" fill="none" stroke="#ffca70" stroke-width="2.5"><path d="M3 11 21 3l18 8v17L21 39 3 28zM9 26 21 9l12 17M9 31l12-9 12 9M21 7v14"/></svg> СЕВЕРНЫЙ МЫС <span>07</span></div>
+<div class=brand><svg width="37" height="37" viewBox="0 0 42 42" fill="none" stroke="#ffca70" stroke-width="2.5"><path d="M3 11 21 3l18 8v17L21 39 3 28zM9 26 21 9l12 17M9 31l12-9 12 9M21 7v14"/></svg> СЕВЕРНЫЙ МЫС <span>08</span></div>
 <h1 id=heading>ЛИНИЯ ОГНЯ</h1>
-<p id=brief>Пройди 11 рубежей от посёлка до маяка. Обезвредь патруль и подойди к флагу. Противники могут сдаться. Голубые метки — твой отряд.</p>
+<p id=brief>11 рубежей от посёлка до маяка. Обезвредь патруль и подойди к флагу. Голубым отмечен твой отряд.</p>
 <div id=settings><div id=modes><button>После дождя</button><button class=on>Закат</button><button>Ливень</button></div><button id=mist>Туман</button><button id=lite>Графика · Высокая</button><button id=sharp hidden>4K</button></div>
 <div class=actions><button class=on id=go>В БОЙ　→</button><button id=help>Управление</button></div>
 </section>
 <div id=guide hidden><div><h2>Управление</h2>
-<p>Веди пальцем слева, чтобы идти. Справа меняй направление взгляда. Удерживай «Огонь» для очереди. Нажми на мини-карту, чтобы развернуть её.</p>
+<p>Веди пальцем слева, чтобы идти. Справа меняй направление взгляда. Удерживай 🔥 для очереди и веди по кнопке для наводки. 🎯 включает прицел, 🏃 — бег. Нажми на мини-карту, чтобы развернуть её.</p>
 <p>Нажми «Дрон» для разведки. Кнопка FPV или V переключает пульт и полный экран. Лети над врагами, чтобы отметить их на 14 секунд. Боец остаётся на месте. При ранении или разряде батареи камера вернётся к нему.</p>
 <p>Наведи прицел на противника ближе 11 м и нажми «Сдаться!» или F. Когда боец бросит оружие и опустится на колени, подойди на 3 м и нажми F ещё раз. Белая метка означает сдачу.</p>
 <p>Красный дрон атакует после предупреждения. Его можно сбить или укрыться от него за зданием.</p>
@@ -110,7 +138,7 @@
 <button class=on id=closeHelp>Понятно</button></div></div>
 <div id="warningScreen" role="dialog" aria-modal="true" aria-labelledby="warnTitle">
 <div class="noticeCard">
-<div class="redline"><span>18+</span> СЕВЕРНЫЙ МЫС　/　07</div>
+<div class="redline"><span>18+</span> СЕВЕРНЫЙ МЫС　/　08</div>
 <h2 id="warnTitle">Предупреждение</h2>
 <p>В игре много крови. Есть сцены вооружённых столкновений, ранений и гибели персонажей. Звучат громкие выстрелы, на экране бывают яркие вспышки.</p>
 <label><input id="readWarning" type="checkbox" autocomplete="off"> Я прочитал предупреждение и хочу продолжить</label>
@@ -485,6 +513,12 @@ put(u,y-.68,z+t,.19,1.85,.68,0xb8936f,cube,'timber')
 for(let k=0;k<2;k++)put(u,y+.12+k*.22,z+t,.94,.33,.89,k?0x978d71:0x76674d,ball,'wall',rr()*.15,rr()*.15)
 if((t+n)%2<.65)put(u-j*.22,y-.52,z+t,.15,2,.15,0x745a41,cube,'timber')
 }}
+for(let t=-n+2;t<n-1;t+=2){
+ let u=x+1.073,v=z+t,y=ground(x,v)
+ put(u,y+1.184,v,.054,.064,2.07,0x272a25,cube,'plain',0,0,Math.atan((ground(x,v-1)-ground(x,v+1))*.5))
+ put(u-.047,y+1.19,v,.08,.171,.056,0x706251)
+ if(t%4===1){put(x-.84,y+.184,v,.348,.337,.681,0x4e5140,cube,'timber');put(x-.84,y+.344,v,.37,.043,.695,0x383827)}
+}
 for(let t=-n;t<n;t+=.38){
 let y=ground(x,z+t)
 put(x,y,z+t,2.35,.105,.36,0xbda288,cube,'timber',0,0,Math.atan(ground(x,z+t-.5)-ground(x,z+t+.5)))}
@@ -501,6 +535,15 @@ houses.push([x,z]);let y=g0(x,z)+.12,col=[0xfff7d8,0xf06e45,0x9ac4b9,0xc28357][i
 function wall(dx,dz,w,d){put(x+dx,y+1.15,z+dz,w,5.1,d,col,cube,id%4===1?'siding':'wall');put(x+dx,y-.57,z+dz,w+.084,1.44,d+.084,0x80786c,cube,'rock');blocks.push({x:x+dx,z:z+dz,w,d,h:y+3.7})}
 wall(0,-3.3,9,.32);shadow(x,z,9,7,5)
 shade(x,z,5.7,4.6,.88)
+put(x,y+5.46,z,.23,.23,8.08,0x4e4c49,round,'plain',0,0,1.571)
+for(let k of [-1,1]){
+ put(x+4.74*k,y+3.48,z,.15,.143,7.94,0x505152,round,'plain',0,0,1.571)
+ for(let t=0;t<4;t++)put(x+k*4.8,y+.43+t*.91,z+2.965,.139,.046,.144,0x2e3337)
+ put(x+k*1.125,y+1.454,z+3.546,.166,2.912,.145,0xb7ab88,cube,'timber')
+}
+put(x+.972,y+2.166,z+3.64,.156,.173,.132,0x393b38)
+put(x+.972,y+2.146,z+3.70,.113,.117,.122,0xffd394,cube,'lit')
+put(x+.972,y+2.244,z+3.70,.26,.046,.27,0x353631)
 for(let j of [-1,1]){
 wall(j*4.38,0,.28,6.6);wall(j*2.85,3.3,3.4,.32)
 put(x+j*2.34,y+4.47,z,5.27,.23,7.95,roof,cube,id%2?'roof':'tile',-j*.37)
@@ -601,6 +644,20 @@ function truck(x,z,sign){
  panel(0,1.14,3.124,1.51,.45,.086,dark);panel(0,.795,3.17,2.42,.24,.25,0x393e3d)
  for(let i=0;i<6;i++)panel(0,1+i*.06,3.17,1.39,.026,.057,cab)
  for(let j of [-1,1]){
+ panel(j*.49,1.716,2.535,.69,.028,.022,dark,cube,0,j*.19)
+ panel(j*.63,1.696,2.545,.26,.022,.022,0x616868,cube,0,-j*.43)
+ panel(j*1.094,.832,1.056,.397,.084,.695,0x494843)
+ panel(j*1.082,1.018,-1.214,.34,.364,1.24,0x4d534b)
+ for(let v of [-2.12,-.83,2.03]){
+ for(let n=0;n<10;n++){
+ let t=n*.62832
+ panel(j*1.31,.555+.223*sin(t),v+.223*cos(t),.055,.059,.059,0x8d8271)
+ }
+ for(let n=0;n<18;n++){
+ let t=n*.349066
+ panel(j*1.02,.555+.535*sin(t),v+.535*cos(t),.51,.106,.089,0x202422,cube,-t)
+ }}
+ panel(j*.814,1.033,-3.029,.278,.134,.093,0xa03723)
  panel(j*1.12,1.88,1.71,.04,.62,1.15,0x22343a)
  panel(j*1.12,1.47,1.32,.08,.067,.24,dark)
  panel(j*1.24,2.05,2.22,.47,.031,.039,dark)
@@ -800,6 +857,17 @@ function helmet(cloth,vest,patch,variant){
 }
 function webbing(top,cloth,vest,patch,variant){
  const add=(...args)=>piece(top,...args)
+ for(let j of [-1,1]){
+ for(let k=0;k<5;k++)add(j*.117,1.122+.038*k,.353,.064,.012,.012,strap)
+ add(j*.175,1.086,.232,.022,.131,.165,strap)
+ add(j*.158,1.487,.047,.05,.042,.228,cloth,cube,-.22)
+ add(j*.185,1.004,-.112,.066,.088,.058,black)
+ add(j*.185,1.01,-.145,.048,.044,.019,steel)
+ }
+ add(-.193,1.32,.242,.087,.176,.084,0x353f32,round)
+ add(-.193,1.42,.242,.08,.026,.08,black,round)
+ add(0,1.01,-.179,.109,.064,.026,black)
+ add(0,1.01,-.194,.073,.034,.012,steel)
  sculpt(top,cloth,[[.922,.19,.139],[1.08,.192,.133,-.025],[1.24,.207,.142,-.043],[1.409,.255,.147,-.053],[1.48,.21,.115,-.057],[1.513,.091,.082,-.071]])
  sculpt(top,vest,[[1.026,.19,.158,-.03],[1.10,.215,.179,-.036],[1.32,.219,.18,-.053],[1.405,.193,.165,-.062],[1.45,.132,.155,-.068]],16,.53)
  sculpt(top,strap,[[1.439,.088,.078,-.07],[1.546,.081,.085,-.089],[1.6,.072,.077,-.103]])
@@ -967,7 +1035,40 @@ function finishGun(body,i){
  part(-.075,-.02,-.439,.069,.081,.17,0x36302a,ball,.45,-.08,-.42)
  part(-.057,.011,-.469,.039,.037,.087,0x594e39,ball,.27,0,-.4)
  }
+ if(i===2){
+ for(let n=0;n<8;n++)part(0,.017-n*.014,0,.063,.009,.063,strap,round)
+ for(let j of [-1,1]){
+ part(-.012,.215,j*.006,.014,.188,.004,0x535c62)
+ part(.019,.216,j*.005,.01,.229,.005,0xb3bbc0,cube,0,j*.26)
+ for(let n=0;n<6;n++)part(-.026,.145+n*.014,j*.003,.008,.006,.005,steel,cube,0,0,.44)
+ }}
+ if(i===0){
+ for(let j of [-1,1]){
+ for(let n=0;n<8;n++)part(j*.048,.02,-.404-n*.023,.008,.031,.013,0x38322b,cube,0,0,.13)
+ part(j*.037,.04,-.234,.012,.021,.093,0x161818)
+ }
+ for(let k=0;k<8;k++)part(-.064,-.002,-.521+k*.019,.061,.014,.008,0x343629,cube,.07,0,-.45)
+ }
  join(body)
+ if(i!==2){
+ let slide=new T.Group
+ if(i===1){
+ piece(slide,0,.025,-.114,.087,.079,.252,0x323638)
+ piece(slide,0,.066,-.126,.067,.009,.218,steel)
+ piece(slide,0,.071,-.123,.044,.004,.064,black)
+ for(let j of [-1,1]){
+ for(let k=0;k<9;k++)piece(slide,j*.045,.028,-.007-k*.006,.004,.053,.003,black,cube,-.15)
+ piece(slide,j*.024,.083,-.018,.019,.026,.027,black)
+ piece(slide,j*.024,.086,-.003,.007,.007,.004,0xb8e9bc)
+ }
+ piece(slide,0,.084,-.228,.009,.019,.016,0xffbe63)
+ }else{
+ piece(slide,.047,.019,-.175,.016,.048,.127,steel)
+ piece(slide,.074,.014,-.123,.084,.017,.027,black)
+ piece(slide,.111,.015,-.123,.029,.029,.035,0x474848,ball)
+ }
+ join(slide);slide.name='action';body.add(slide)
+ }
  let mat=body.children[0].material,prev=mat.onBeforeCompile
  mat.customProgramCacheKey=()=> 'brushedSteel03'
  mat.onBeforeCompile=s=>{
@@ -1160,6 +1261,15 @@ function buildUAV(friendly){
  }
  box(0,-.09,-.265,.069,.014,.069,0x12212c,round,1.57)
  box(-.009,-.082,-.274,.027,.008,.027,0x97e2fa,round,1.57)
+ for(let j of [-1,1]){
+ box(j*.164,-.018,.011,.016,.024,.316,steel)
+ for(let k of [-1,1]){
+ for(let n=0;n<4;n++)box(j*(.226+n*.021),.03,k*(.184+.017*n),.008,.007,.054,black,cube,0,-j*k*.678)
+ box(j*.398,.129,k*.327,.033,.032,.033,0xb3a691,round)
+ }
+ box(j*.058,.09,-.216,.058,.029,.013,black)
+ box(j*.058,.09,-.225,.026,.018,.026,0x598788,round,1.57)
+ }
  join(body)
  let rotor=new T.Group(),propellers=[]
  for(let j of [-1,1])for(let k of [-1,1]){
@@ -1433,6 +1543,7 @@ function integrateFall(body,dt){
   upper.quaternion.setFromUnitVectors(downAxis,tmp.subVectors(at(mid),at(base)).normalize())
   lower.quaternion.setFromUnitVectors(downAxis,tmp.subVectors(at(tip),at(mid)).normalize().applyQuaternion(upper.quaternion.clone().invert()))
  }
+ if(!body.thump&&at(0).y<ground(at(0).x,at(0).z)+.27){body.thump=true;contact(136,.32,.83/(1+dist(p,a)*.25),'lowpass')}
  a.shade.position.copy(at(0));a.shade.position.y=ground(at(0).x,at(0).z)+.035
  a.shade.scale.set(2.4,2.7,1)
 }
@@ -1462,7 +1573,7 @@ function animateBody(a,h,d){
  if(a.state==='down'){a.tag.visible=a.beam.visible=false;return true}
  const o=a.a,t=clock-a.kneelAt,k=sm((t-.18)/.78),lift=sm(t/.55),bend=sin(k*Math.PI)
  o.position.set(a.x,h-.399*k-.064*bend,a.z)
- o.children[0].rotation.x=-.096*k-.13*bend+.016*sin(clock*2.4)
+ o.children[0].rotation.z=0;o.children[0].rotation.x=-.096*k-.13*bend+.016*sin(clock*2.4)
  for(let i=0;i<2;i++){
   const j=i*2-1,leg=o.children[i+1],arm=o.children[i+3]
   let f=sm((t-.12-i*.2)/.67)
@@ -1492,9 +1603,9 @@ for(let i=0;i<195;i++){
 }
 let poolMap=new T.CanvasTexture(clothBlood);poolMap.colorSpace=T.SRGBColorSpace
 const poolMat=new T.MeshBasicMaterial({map:poolMap,transparent:true,opacity:.92,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-2})
-function bleed(a,fatal){
+function bleed(a,fatal,point){
  let x=a.x,z=a.z,y=ground(x,z)
- for(let i=0;i<(fatal?44:23);i++)woundParticles.push({x,y:y+1.24,z,vx:rand()*3-1.5,vy:rand()*3,vz:rand()*3-1.5})
+ for(let i=0;i<(fatal?44:23);i++)woundParticles.push({x:point?.x??x,y:point?.y??y+1.24,z:point?.z??z,vx:rand()*3-1.5,vy:rand()*3,vz:rand()*3-1.5})
  woundParticles=woundParticles.slice(-200)
  let m=stains.length>=48?stains.shift():new T.Mesh(slab,poolMat)
  m.position.set(x,y+.045,z);m.rotation.set(-1.571-Math.atan(ground(x,z+.5)-ground(x,z-.5)),Math.atan(ground(x+.5,z)-ground(x-.5,z)),rand()*6)
@@ -1517,10 +1628,11 @@ function yieldEnemy(a){
  a.kneelAt=clock;a.a.rotation.y=Math.atan2(a.x-p.x,a.z-p.z);dropRifle(a)
  notifyPilot('Противник сдался. Подойди ближе.',2.1)
 }
-function hurtUnit(a,amount,source){
+function hurtUnit(a,amount,source,point){
  if(a.state==='prisoner'||a.hp<=0)return
  a.hp=max(0,a.hp-amount)
- bleed(a,!a.hp)
+ bleed(a,!a.hp,point)
+ if(point)contact(a.hp?480:220,.14,.18)
  if(a.hp===0){
  a.state='down';a.at=clock;a.burst=0
  const dx=a.x-source.x,dz=a.z-source.z
@@ -1544,7 +1656,7 @@ function interaction(){
  let rank=(1-facing)*6+d-(a.state&&d<3.2?10:0)
  if(rank<score){candidate=a;score=rank}}
  take.hidden=!candidate
- if(candidate)take.textContent=candidate.state?(dist(p,candidate)<3.2?'F  ·  Взять в плен':'Подойти   '+Math.ceil(dist(p,candidate))+' м'):'F  ·  Сдаться!'
+ if(candidate)take.textContent=candidate.state?(dist(p,candidate)<3.2?'Взять в плен':'Подойти   '+Math.ceil(dist(p,candidate))+' м'):'Сдаться!'
  captives.textContent='ПЛЕННЫХ '+prisoners
 }
 let soundBed
@@ -1553,27 +1665,86 @@ function shotSound(type,distance,pan){
  if(!soundBed){soundBed=audio.createBuffer(1,audio.sampleRate,audio.sampleRate)
  let ar=soundBed.getChannelData(0)
  for(let i=0;i<ar.length;i++)ar[i]=rand()*2-1}
- const now=audio.currentTime,vol=.39/(1+distance*.21),pitchScale=(type?1.32:1)*(.93+rand()*.12)
+ const indoor=houses.some(([x,z])=>abs(p.x-x)<4.35&&abs(p.z-z)<3.4)
+ const now=audio.currentTime,vol=.33/(1+distance*.21),pitchScale=(type?1.32:1)*(.93+rand()*.12)
  const out=audio.createStereoPanner()
  out.pan.value=max(-1,min(1,pan))
  out.connect(audio.destination)
- for(let [delay,hz,duration,level] of [[0,3600,.052,.77],[.006,880,.33,1],[.018,230,.38,1.38],[.079,5900,.043,.19],[.123,900,.51,.22],[.26,540,.61,.12]]){
+ for(let [delay,hz,duration,level] of [[0,3600,.052,.77],[.006,880,.33,1],[.018,230,.38,1.38],[.079,5900,.043,.19],[.123,900,.51,.22],[indoor?.037:.26,indoor?1750:540,indoor?.28:.61,indoor?.43:.12]]){
   let start=now+delay,src=audio.createBufferSource(),filter=audio.createBiquadFilter(),gain=audio.createGain()
-  src.buffer=soundBed;filter.type='lowpass';filter.frequency.value=hz*pitchScale;src.connect(filter);filter.connect(gain);gain.connect(out)
+  src.buffer=soundBed;filter.type='lowpass';filter.frequency.value=hz*pitchScale/(1+distance*.022);src.connect(filter);filter.connect(gain);gain.connect(out)
   gain.gain.setValueAtTime(vol*level,start);gain.gain.exponentialRampToValueAtTime(.0001,start+duration)
   src.start(start,rand()*.25,duration)
  }
  setTimeout(()=>out.disconnect(),1200)
 }
+// Raycast against the posed body. The weapon is a separate group.
+const hitRay=new T.Raycaster()
+function traceBody(a,origin,direction,range){
+ let v=new V(a.x,ground(a.x,a.z)+.96,a.z).sub(origin),t=v.dot(direction)
+ if(t<0||t>range+1||v.addScaledVector(direction,-t).lengthSq()>2.35)return
+ hitRay.set(origin,direction);hitRay.far=range
+ a.a.updateWorldMatrix(true,true)
+ let result=hitRay.intersectObjects(a.a.children.slice(0,5),true)[0]
+ if(!result)return
+ let node=result.object,head=false
+ while(node.parent!==a.a){if(node.name==='helmet')head=true;node=node.parent}
+ const index=a.a.children.indexOf(node),part=head?'head':index===0?'body':index<3?'leg':'arm'
+ return {part,side:index%2?-1:1,distance:result.distance,point:result.point}
+}
+function damageAt(a,impact,weaponIndex){
+ const {part,side,point}=impact
+ let scale={head:2.6,body:1,arm:.56,leg:.69}[part]
+ a.reaction=clock;a.hitSide=side
+ if(part==='leg')a.limp=side
+ if(part==='arm'){a.weakArm=side;a.cd=max(a.cd,1.3)}
+ hurtUnit(a,Math.round([40,55,120][weaponIndex]*scale),p,point)
+ if(!a.state&&part==='leg')a.cd=max(.56,a.cd)
+}
+function perceiveHit(a){
+ if(a.reaction==null)return 0
+ let t=clock-a.reaction
+ return t<.47?sin(t*10)*Math.exp(-5*t):0
+}
+// Short filtered transients, different contact layers for cloth, metal and terrain.
+function contact(freq,sec,amp,type='bandpass',pan=0){
+ if(!audio)return
+ if(!soundBed){
+  soundBed=audio.createBuffer(1,audio.sampleRate,audio.sampleRate)
+  let data=soundBed.getChannelData(0)
+  for(let i=0;i<data.length;i++)data[i]=rand()*2-1
+ }
+let src=audio.createBufferSource(),filter=audio.createBiquadFilter(),gain=audio.createGain(),lr=audio.createStereoPanner(),now=audio.currentTime
+ src.buffer=soundBed;filter.type=type;filter.frequency.value=freq*(.89+rand()*.22);filter.Q.value=1.45
+ lr.pan.value=pan;src.connect(filter);filter.connect(gain);gain.connect(lr);lr.connect(audio.destination)
+ gain.gain.setValueAtTime(amp,now);gain.gain.exponentialRampToValueAtTime(.0001,now+sec)
+ src.start(now,rand()*.45,sec);src.onended=()=>lr.disconnect()
+}
+function footfall(n){
+ const d=allRoads(p.x,p.z),side=n%2?.19:-.19
+ const boards=trenches.some(([x,z,k])=>abs(p.x-x)<1.5&&abs(p.z-z)<k)
+ contact(boards?270:d<3?155:115,.135,.5,'lowpass',side)
+ contact(boards?1420:d<3?980:3650,d<3?.1:.24,d<3?.085:.06,'bandpass',side)
+ if(lightIndex===2)contact(5400,.206,.06,'bandpass',side)
+ if(run||keys.ShiftLeft)contact(6800,.067,.023,'highpass',-side)
+}
+function slideSound(){
+ contact(1480,.09,.24);contact(5400,.055,.119)
+ tone(530,194,.069,.049)
+}
 function noise(vol=.15,len=.25){if(!audio)return;let a=audio,o=a.createBufferSource(),g=a.createGain(),b=a.createBuffer(1,Math.floor(a.sampleRate*len),a.sampleRate),v=b.getChannelData(0);for(let i=0;i<v.length;i++)v[i]=rand()*2-1;o.buffer=b;o.connect(g);g.connect(a.destination);g.gain.value=vol;g.gain.exponentialRampToValueAtTime(.0001,a.currentTime+len);o.start()}
-function loadGun(){if(live&&!airMode&&!timer&&mag[weapon]<capacity[weapon]){timer=weapon?1:1.75;noise(.11,.18)}}
+function loadGun(){if(live&&!airMode&&!timer&&mag[weapon]<capacity[weapon]){timer=weapon?1:1.75;contact(1550,.178,.148);contact(3440,.072,.09)}}
 function shoot(){
 if(!live||airMode||cd>0||timer)return
 if(!mag[weapon])return loadGun()
 mag[weapon]--;cd=[.115,.29,.48][weapon];flash=.12;weapon===2?noise(.055,.13):shotSound(weapon,0,0)
 let aim=C.getWorldDirection(new V),best=weapon===2?2.4:83,target
-for(let a of units){if(a.ally||a.hp<=0||a.state==="prisoner")continue;let v=a.a.position.clone().add(new V(0,1.16,0)).sub(C.position),t=v.dot(aim);v.addScaledVector(aim,-t)
-if(t>0&&t<best&&hypot(v.x,v.z)<.56+t*.018&&abs(v.y)<1.07+t*.01&&clear(p,a)){best=t;target=a}}
+let bodyHit
+for(let a of units){
+ if(a.ally||a.hp<=0||a.state==='prisoner'||!a.a.visible)continue
+ let result=traceBody(a,C.position,aim,best)
+ if(result&&clear(p,result.point,C.position.y,result.point.y)){best=result.distance;target=a;bodyHit=result}
+}
 if(weapon!==2){
  for(let d of swarm){
  if(d.hp<=0||d.retired)continue
@@ -1582,7 +1753,7 @@ if(weapon!==2){
  ejectBrass();if(!target)strike(aim)
  tone(weapon?186:137,37,.21,.23)
  if(target?.rig){droneDamage(target);return}}
-if(target){hurtUnit(target,[40,55,120][weapon],p);hit=.18}
+if(target){damageAt(target,bodyHit,weapon);hit=.18}
 }
 function end(title,desc){live=false;held=false;keys={};mx=mz=0;document.exitPointerLock?.();hud.hidden=true;menu.hidden=false;settings.hidden=help.hidden=true;heading.textContent=title;brief.textContent=desc;go.textContent='ЗАНОВО';go.onclick=()=>location.reload();audio?.suspend()}
 function update(dt){
@@ -1594,27 +1765,30 @@ else{
 yaw+=((keys.ArrowLeft||0)-(keys.ArrowRight||0))*dt*2
 let prevStep=Math.floor(walk/4.2)
 walk+=dt*min(1,hypot(f,l))*(keys.ShiftLeft||run?15:10)
-if(Math.floor(walk/4.2)!==prevStep){noise(.041,.122);tone(90,41,.135,.075)}
+if(Math.floor(walk/4.2)!==prevStep){footfall(prevStep)}
 move(p,s*(l*cos(yaw)-f*sin(yaw)),s*(-f*cos(yaw)-l*sin(yaw)))
 }
 for(let a of fires)if(dist(p,a)<1.1){p.hp-=dt*22;hurt=.22}
-if(timer){let old=timer;timer=max(0,timer-dt);if(old>.46&&timer<=.46){tone(680,210,.16,.095);noise(.12,.078)}if(!timer){mag[weapon]=capacity[weapon];noise(.15,.16);tone(300,93,.088,.1)}}
+if(timer){let old=timer;timer=max(0,timer-dt);if(old>.46&&timer<=.46){slideSound()}if(!timer){mag[weapon]=capacity[weapon];contact(350,.107,.37);slideSound()}}
 cd-=dt;hit-=dt;hurt-=dt;flash-=dt
 if(held&&!airMode)shoot()
+if(!airMode&&flash>0&&weapon<2)pitch=min(1,pitch+dt*(weapon?.104:.061)*(ads?.65:1))
 for(let a of units){
 if(a.hp<=0||a.state)continue
 a.cd-=dt;a.ox=a.x;a.oz=a.z
 let d=dist(p,a)
 if(!a.ally&&d>48)continue
+let strideTime=dt*(a.limp?.38:1)
 if(a.ally){
 let side=(a===units[0]?-1:1)*2.12,tx=p.x+side*cos(yaw)-4.5*sin(yaw),tz=p.z-side*sin(yaw)-4.5*cos(yaw)
 if(d>11){let u=p.x+side*cos(yaw)+3*sin(yaw),v=p.z-side*sin(yaw)+3*cos(yaw);if(max(abs(u),abs(v))<limit&&!blocks.some(o=>inside(u,v,o,.27))){a.x=u;a.z=v}}
-move(a,(tx-a.x)*dt*1.6,(tz-a.z)*dt*1.6)
-}else if(d<23&&d>3)move(a,dt*sin(time+a.z)*.65,dt*(p.z-a.z)/d*.48)
+move(a,(tx-a.x)*strideTime*1.6,(tz-a.z)*strideTime*1.6)
+}else if(d<23&&d>3)move(a,strideTime*sin(time+a.z)*.65,strideTime*(p.z-a.z)/d*.48)
+if(a.limp&&d<=3&&!a.ally)move(a,.19*dt*sin(time),.19*dt*cos(time))
 if(a.cd<=0){
 let b=(a.ally?units.filter(o=>!o.ally):[p,...units.filter(o=>o.ally)]).filter(o=>o.hp>0&&!o.state&&dist(a,o)<(a.ally?21:23)&&clear(a,o)).sort((u,v)=>dist(a,u)-dist(a,v))[0]
 a.cd=b?(a.ally?1.35:1.7)+rand():.34
-if(b){a.target=b;shotSound(0,d,Math.sin(yaw-Math.atan2(p.x-a.x,p.z-a.z)));a.burst=.12;if(rand()<.74){if(b===p){b.hp-=7;hurt=.38}else hurtUnit(b,a.ally?25:7,a)}
+if(b){a.target=b;shotSound(0,d,Math.sin(yaw-Math.atan2(p.x-a.x,p.z-a.z)));a.burst=.12;if(rand()<(a.weakArm?.39:.74)){if(b===p){b.hp-=7;hurt=.38}else hurtUnit(b,a.ally?25:7,a)}
 let tr=new T.Line(new T.BufferGeometry().setFromPoints([a.a.position.clone().add(new V(0,1.42,0)),new V(b.x,ground(b.x,b.z)+1.2,b.z)]),new T.LineBasicMaterial({color:0xffcd6b}));S.add(tr);setTimeout(()=>{S.remove(tr);tr.geometry.dispose();tr.material.dispose()},85)}
 }}
 if(airMode&&p.hp<before)changeView(true)
@@ -1631,7 +1805,7 @@ alertBox.textContent=warning
 alertBox.hidden=!warning
 
 task.innerHTML=(stage+1)+' / '+goals.length+'　'+goal.name+'　'+Math.ceil(dist(focus,goal))+' м <span style="display:inline-block;color:#ffc262;transform:rotate('+(-bearing)+'rad)">↑</span><br><small>'+(n?'ЦЕЛЕЙ '+n:'К ФЛАГУ')+'　ОТРЯД '+units.filter(a=>a.ally&&a.hp>0).length+'</small>'
-life.textContent='✚ '+Math.ceil(p.hp);bar.style.width=p.hp+'%';heal.textContent='H • Аптечка × '+med
+life.textContent='✚ '+Math.ceil(p.hp);bar.style.width=p.hp+'%';heal.textContent='× '+med
 count.innerHTML=weapon===2?'НОЖ':'<strong>'+mag[weapon]+'</strong> / '+capacity[weapon];reload.hidden=weapon===2
 msg.textContent=timer?'ПЕРЕЗАРЯДКА '+timer.toFixed(1):!mag[weapon]?'ПУСТО • R':''
 if(noticeLeft>0&&!timer)msg.textContent=notice
@@ -1671,9 +1845,11 @@ function look(x,y){if(airMode){stickX=Math.tanh(22*x);stickY=-Math.tanh(22*y);ai
 document.onmousemove=e=>{if(live&&document.pointerLockElement)look(e.movementX*.0025,e.movementY*.0025)}
 view.onpointermove=e=>{if(drag&&!document.pointerLockElement){look((e.clientX-drag[0])*.005,(e.clientY-drag[1])*.004);drag=[e.clientX,e.clientY]}}
 view.onpointerup=view.onpointercancel=e=>{if(e.button===2)ads=false;else if(e.pointerType==="mouse")held=false;drag=null}
-fire.onpointerdown=e=>{fire.setPointerCapture(e.pointerId);held=true;shoot()}
+let triggerPoint
+fire.onpointerdown=e=>{fire.setPointerCapture(e.pointerId);triggerPoint=[e.clientX,e.clientY];held=true;shoot()}
+fire.onpointermove=e=>{if(held&&triggerPoint){look((e.clientX-triggerPoint[0])*.003,(e.clientY-triggerPoint[1])*.003);triggerPoint=[e.clientX,e.clientY]}}
 fire.onpointerup=fire.onpointercancel=()=>held=false
-pad.onpointerdown=e=>{pad.setPointerCapture(e.pointerId);pad.onpointermove=e=>{let b=pad.getBoundingClientRect();mx=max(-1,min(1,2*(e.clientX-b.x)/b.width-1));mz=max(-1,min(1,2*(e.clientY-b.y)/b.height-1));dot.style.transform='translate('+mx*70+'%,'+mz*70+'%)'};pad.onpointermove(e)}
+pad.onpointerdown=e=>{pad.setPointerCapture(e.pointerId);pad.onpointermove=e=>{let b=pad.getBoundingClientRect();mx=max(-1,min(1,2*(e.clientX-b.x)/b.width-1));mz=max(-1,min(1,2*(e.clientY-b.y)/b.height-1));dot.style.transform='translate('+mx*b.width*.285+'%,'+mz*b.height*.285+'%)'};pad.onpointermove(e)}
 pad.onpointerup=pad.onpointercancel=()=>{pad.onpointermove=null;mx=mz=0;dot.style.transform=''}
 let consoleView=true,radio=null,stickX=0,stickY=0
 fpv.onclick=()=>{consoleView=!consoleView;hud.classList.toggle('handset',airMode&&consoleView);fpv.textContent=consoleView?'FPV  ·  V':'Пульт  ·  V'}
@@ -1772,6 +1948,21 @@ function display(){
  R.render(scene,cam)
 }
 const hasHD=false
+const regions=[
+ 'asphalt_01 forest_ground_04 gravel_floor brown_mud_03 wooden_rough_planks',
+ 'asphalt_03 forest_ground_05 gravel_road brown_mud_leaves_01 rough_wood',
+ 'road_damaged leafy_grass gravel_stones muddy_tracks oak_wood_planks',
+ 'asphalt_05 sparse_grass bicolour_gravel forest_floor moss_wood',
+ 'worn_asphalt withered_grass sandy_gravel burned_ground_01 wood_planks_grey',
+ 'asphalt_track coast_sand_01 rocky_gravel coast_sand_rocks_02 wood_planks_dirt'
+].map(row=>row.split(' '))
+const regionalKeys=['lane','leaf','shingleMap','soil','timber']
+let regionID=-1
+function area(x,z){return x< -103?(z<0?0:1):x>110?(z<0?4:5):z< -45?2:z>112?3:-1}
+function textureName(n){
+ let i=regionalKeys.indexOf(n)
+ return regionID>=0&&i>=0?regions[regionID][i]:catalog[n]
+}
 const ultraPack=false
 const online4K=false
 let highRes=false
@@ -1791,10 +1982,12 @@ let focusMaterial='',wantedFocus='',focusSince=0
 function chooseDetail(zone,x,z){
  if(!highRes||lightMode)return ''
  const near=allRoads(x,z)
+ if(trenches.some(([a,b,n])=>abs(a-x)<1.38&&abs(z-b)<n))return 'timber'
  if(near<3.3)return 'lane'
  if(near<5.4)return 'shingleMap'
  if(trenches.some(([a,b,n])=>abs(a-x)<3&&abs(z-b)<n+3))return 'timber'
  if(houses.some(([a,b])=>abs(a-x)<12&&abs(b-z)<12))return ({port:'brick',airstrip:'paint',hills:'siding',village:'wall',fort:'tile'})[zone]
+ if(area(x,z)>=0&&!airMode)return sin(x*.07+z*.12)>.48?'soil':'leaf'
  if(airMode)return zone==='hills'?'roof':zone==='village'?'roof':'leaf'
  if(zone==='port')return x>263?'concrete':'iron'
  if(zone==='airstrip')return 'iron'
@@ -1832,7 +2025,7 @@ function switchMaps(n,pair){
 async function decodeMap(name,side){
  let blob
  if(online4K&&name.endsWith('_4k')){
- const response=await fetch('https://raw.githubusercontent.com/PercentHydromancer/Gta6/v0.7.0/ultra/'+name+'.jpg',{credentials:'omit'})
+ const response=await fetch('https://raw.githubusercontent.com/PercentHydromancer/Gta6/v0.8.0/'+(regions.flat().some(id=>name.startsWith(id+'_'))?'regions/':'ultra/')+name+'.jpg',{credentials:'omit'})
  if(!response.ok)throw Error('4K '+response.status)
  blob=await response.blob()
  }else{
@@ -1850,10 +2043,11 @@ async function decodeMap(name,side){
 }
 async function loadMaterial(n){
  const pair=[],special=detailNames[n],large=special||n===focusMaterial
+ pair.key=special||(large?textureName(n):catalog[n])
  pair.large=!!large
  try{
  for(let kind of ['diff','nor_gl']){
-  const im=await decodeMap((special||catalog[n])+'_'+kind+(large?'_4k':'_2k'),special?1024:large?4096:2048)
+  const im=await decodeMap(pair.key+'_'+kind+(large?'_4k':'_2k'),special?1024:large?4096:2048)
   let tex=new T.Texture(im)
   tex.addEventListener('dispose',()=>im.close?.())
   if(kind==='diff'&&!special)tex.colorSpace=T.SRGBColorSpace
@@ -1861,7 +2055,7 @@ async function loadMaterial(n){
   const base=originals[n];if(base){tex.center.copy(base.center);tex.rotation=base.rotation;tex.repeat.copy(base.repeat)}
   tex.needsUpdate=true;pair.push(tex)
  }
- if(desired.includes(n))switchMaps(n,pair)
+ if(desired.includes(n)&&(special||pair.large===(focusMaterial===n)&&(!large||pair.key===textureName(n))))switchMaps(n,pair)
  else pair.forEach(t=>t.dispose())
  }catch(e){pair.forEach(t=>t.dispose());throw e}
 }
@@ -1887,15 +2081,16 @@ function updateHD(){
  checkHD=time+.2
  let x=C.position.x,z=C.position.z
  let zone=lightMode?'lite':x>125?(z<80?'port':'airstrip'):x< -100?'fort':z<0?'hills':'village'
+ const region=area(x,z)
  const next=chooseDetail(zone,x,z)
  if(next!==wantedFocus){wantedFocus=next;focusSince=time}
- if(zone!==lastZone||time-focusSince>1.8&&focusMaterial!==next){
-  focusMaterial=next
+ if(region!==regionID||zone!==lastZone||time-focusSince>1.8&&focusMaterial!==next){
+  regionID=region;focusMaterial=next
   lastZone=zone
   const extra={port:['iron','concrete','brick'],airstrip:['iron','paint','timber'],fort:['rock','timber','tile'],hills:['siding','rock','roof'],village:['wall','roof','timber']}
   desired=lightMode?[]:['lane','leaf','shingleMap','soil',...extra[zone],...(highRes?Object.keys(detailNames):[])]
   if(focusMaterial&&!desired.includes(focusMaterial))desired.push(focusMaterial)
-  for(let n of activeHD.keys())if(!detailNames[n]&&activeHD.get(n).large!==(n===focusMaterial))switchMaps(n,null)
+  for(let n of activeHD.keys())if(!detailNames[n]&&(activeHD.get(n).large!==(n===focusMaterial)||activeHD.get(n).large&&activeHD.get(n).key!==textureName(n)))switchMaps(n,null)
   for(let n of activeHD.keys())if(!desired.includes(n))switchMaps(n,null)
   if(lightMode)fadeBed()
  }
@@ -1961,6 +2156,10 @@ if(airMode){C.position.set(eye.x,eye.y,eye.z);C.rotation.set(airPitch,airYaw,0,'
 tick.value=time
 let k=max(0,flash)*8,load=sin(timer/(weapon?1:1.75)*Math.PI)
 gun.position.set(((C.aspect<1?.102:.218)+.005*sin(walk*.5))*(1-zoom)-load*.12,-.253+.003*sin(time*3)*(1-zoom)-load*.09+zoom*(weapon?.179:.111),-.416+k*(weapon===2?-.32:.05))
+if(weapon<2){
+ const bolt=arsenal[weapon].getObjectByName('action')
+ bolt.position.z=(weapon?.047:.084)*max(sm(flash/.12),weapon&&!mag[1]&&!timer?1:0,timer>0?max(0,1-abs(timer-.24)*7):0)
+}
 if(weapon===0){
  const clip=arsenal[0].getObjectByName('magazine')
  if(clip){clip.position.y=-.061-.39*load**2;clip.rotation.z=-.33*load}}
@@ -1973,20 +2172,23 @@ a.a.visible=a.shade.visible=d<78&&(d>.66||a.hp<=0)
 a.tag.visible=!menuMode&&a.a.visible&&(a.ally||a.seen>clock||d<33&&clear(p,a))
 a.beam.visible=false
 if(!a.a.visible||animateBody(a,h,d))continue
-let moving=live&&hypot(a.x-a.ox,a.z-a.oz)>.004
+let moving=live&&hypot(a.x-a.ox,a.z-a.oz)>.025*dt
 if(moving)a.step+=dt*min(11,3.8+hypot(a.x-a.ox,a.z-a.oz)*1.3/max(.001,dt))
-let sway=.004*sin(time*2.7+a.x)+(moving?.017*sin(a.step*2):0)
+let flinch=perceiveHit(a)
+let sway=-flinch*.089-(a.weakArm?.068:0)+.004*sin(time*2.7+a.x)+(moving?.017*sin(a.step*2):0)
 a.a.children[0].children[1].rotation.set(sway*3,a.target?-.055:.22*sin(.85*time+a.z),.027*sin(a.step))
 holdRifle(a.a,sway,max(0,a.burst||0)*.32)
 let b=a.target&&a.target.hp>0?a.target:a.ally?null:p
 a.a.rotation.y=b?Math.atan2(a.x-b.x,a.z-b.z):yaw
 const qLeg=a.a.rotation.y,dx=a.x-a.ox,dz=a.z-a.oz
-const gait=moving?min(1,hypot(dx,dz)/max(.001,dt*3.1)):0
+const gait=moving?min(1,max(a.limp?.56:.23,hypot(dx,dz)/max(.001,dt*3.1))):0
+const hobble=a.limp?max(0,a.limp*sin(a.step))*gait:0
 const dir=moving?Math.atan2(-dx,-dz)-qLeg:0
-const hips=h-.032-gait*(.019-.018*cos(a.step*2))
+const hips=h-.032-.105*hobble-.057*flinch-gait*(.019-.018*cos(a.step*2))
 for(let j of [1,2]){
  let leg=a.a.children[j],phase=a.step+(j-1)*Math.PI
  let stride=.237*gait*sin(phase),lift=.134*gait*max(0,cos(phase))
+ if(a.limp===(j===1?-1:1)){stride*=.46;lift+=.076*gait+.037}
  let forward=stride*cos(dir)+(j===1?.085:-.085)*(1-gait)
  let side=-stride*sin(dir)+(j===1?-.039:.039)
  let x=a.x+(leg.position.x+side)*cos(qLeg)-forward*sin(qLeg)
@@ -1996,7 +2198,8 @@ for(let j of [1,2]){
  leg.rotation.set(Math.atan2(forward,reach)+knee*.5,0,Math.atan2(side,reach),'ZXY')
  leg.children[1].rotation.x=-knee
 }
-a.a.children[0].rotation.x=.013*sin(time*2.7+a.x)-gait*.043
+a.a.children[0].rotation.z=(a.limp||0)*(.048+.21*hobble)+(a.hitSide||0)*.24*flinch
+a.a.children[0].rotation.x=.154*flinch-(a.limp?.104:0)+.013*sin(time*2.7+a.x)-gait*.043
 a.a.position.set(a.x,hips,a.z);a.tag.scale.setScalar(airMode?3.5:1);a.tag.position.set(a.x,h+2.17,a.z);let q=a.a.rotation.y
 if(a.burst>0){a.burst-=dt;a.beam.visible=true;a.beam.position.set(a.x-sin(q)*1.13,h+1.452,a.z-cos(q)*1.13)}
 a.shade.rotation.x=-1.571-Math.atan(ground(a.x,a.z+.5)-ground(a.x,a.z-.5))

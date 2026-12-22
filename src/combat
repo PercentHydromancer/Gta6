@@ -14,9 +14,9 @@ for(let i=0;i<195;i++){
 }
 let poolMap=new T.CanvasTexture(clothBlood);poolMap.colorSpace=T.SRGBColorSpace
 const poolMat=new T.MeshBasicMaterial({map:poolMap,transparent:true,opacity:.92,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-2})
-function bleed(a,fatal){
+function bleed(a,fatal,point){
  let x=a.x,z=a.z,y=ground(x,z)
- for(let i=0;i<(fatal?44:23);i++)woundParticles.push({x,y:y+1.24,z,vx:rand()*3-1.5,vy:rand()*3,vz:rand()*3-1.5})
+ for(let i=0;i<(fatal?44:23);i++)woundParticles.push({x:point?.x??x,y:point?.y??y+1.24,z:point?.z??z,vx:rand()*3-1.5,vy:rand()*3,vz:rand()*3-1.5})
  woundParticles=woundParticles.slice(-200)
  let m=stains.length>=48?stains.shift():new T.Mesh(slab,poolMat)
  m.position.set(x,y+.045,z);m.rotation.set(-1.571-Math.atan(ground(x,z+.5)-ground(x,z-.5)),Math.atan(ground(x+.5,z)-ground(x-.5,z)),rand()*6)
@@ -39,10 +39,11 @@ function yieldEnemy(a){
  a.kneelAt=clock;a.a.rotation.y=Math.atan2(a.x-p.x,a.z-p.z);dropRifle(a)
  notifyPilot('Противник сдался. Подойди ближе.',2.1)
 }
-function hurtUnit(a,amount,source){
+function hurtUnit(a,amount,source,point){
  if(a.state==='prisoner'||a.hp<=0)return
  a.hp=max(0,a.hp-amount)
- bleed(a,!a.hp)
+ bleed(a,!a.hp,point)
+ if(point)contact(a.hp?480:220,.14,.18)
  if(a.hp===0){
  a.state='down';a.at=clock;a.burst=0
  const dx=a.x-source.x,dz=a.z-source.z
@@ -66,7 +67,7 @@ function interaction(){
  let rank=(1-facing)*6+d-(a.state&&d<3.2?10:0)
  if(rank<score){candidate=a;score=rank}}
  take.hidden=!candidate
- if(candidate)take.textContent=candidate.state?(dist(p,candidate)<3.2?'F  ·  Взять в плен':'Подойти   '+Math.ceil(dist(p,candidate))+' м'):'F  ·  Сдаться!'
+ if(candidate)take.textContent=candidate.state?(dist(p,candidate)<3.2?'Взять в плен':'Подойти   '+Math.ceil(dist(p,candidate))+' м'):'Сдаться!'
  captives.textContent='ПЛЕННЫХ '+prisoners
 }
 let soundBed
@@ -75,13 +76,14 @@ function shotSound(type,distance,pan){
  if(!soundBed){soundBed=audio.createBuffer(1,audio.sampleRate,audio.sampleRate)
  let ar=soundBed.getChannelData(0)
  for(let i=0;i<ar.length;i++)ar[i]=rand()*2-1}
- const now=audio.currentTime,vol=.39/(1+distance*.21),pitchScale=(type?1.32:1)*(.93+rand()*.12)
+ const indoor=houses.some(([x,z])=>abs(p.x-x)<4.35&&abs(p.z-z)<3.4)
+ const now=audio.currentTime,vol=.33/(1+distance*.21),pitchScale=(type?1.32:1)*(.93+rand()*.12)
  const out=audio.createStereoPanner()
  out.pan.value=max(-1,min(1,pan))
  out.connect(audio.destination)
- for(let [delay,hz,duration,level] of [[0,3600,.052,.77],[.006,880,.33,1],[.018,230,.38,1.38],[.079,5900,.043,.19],[.123,900,.51,.22],[.26,540,.61,.12]]){
+ for(let [delay,hz,duration,level] of [[0,3600,.052,.77],[.006,880,.33,1],[.018,230,.38,1.38],[.079,5900,.043,.19],[.123,900,.51,.22],[indoor?.037:.26,indoor?1750:540,indoor?.28:.61,indoor?.43:.12]]){
   let start=now+delay,src=audio.createBufferSource(),filter=audio.createBiquadFilter(),gain=audio.createGain()
-  src.buffer=soundBed;filter.type='lowpass';filter.frequency.value=hz*pitchScale;src.connect(filter);filter.connect(gain);gain.connect(out)
+  src.buffer=soundBed;filter.type='lowpass';filter.frequency.value=hz*pitchScale/(1+distance*.022);src.connect(filter);filter.connect(gain);gain.connect(out)
   gain.gain.setValueAtTime(vol*level,start);gain.gain.exponentialRampToValueAtTime(.0001,start+duration)
   src.start(start,rand()*.25,duration)
  }

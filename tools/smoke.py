@@ -23,6 +23,18 @@ window.runSmoke=()=>{
  animateBody(a,ground(a.x,a.z),2)
  checks.kneel=a.state==='yield'&&!a.rifle.visible&&!dropped.length&&a.a.children[1].children[1].rotation.x< -1.5
  ask();checks.captured=prisoners===1&&a.state==='prisoner'
+ const test=units[3],h=ground(test.x,test.z)
+ test.a.position.set(test.x,h,test.z);test.a.rotation.y=Math.PI
+ holdRifle(test.a,0,0)
+ function trace(x,y){
+ let origin=new V(test.x+x,h+y,test.z+3)
+ return traceBody(test,origin,new V(0,0,-1),6)
+ }
+ let leg=trace(.124,.30),head=trace(0,1.75),arm=trace(.25,1.44)
+ checks.areas=leg?.part==='leg'&&head?.part==='head'&&arm?.part==='arm'
+ if(leg)damageAt(test,leg,0)
+ if(arm)damageAt(test,arm,0)
+ checks.wounds=!!test.limp&&!!test.weakArm&&test.hp>0
  hurtUnit(units[3],120,p)
  let rag=falling[0]
  for(let i=0;i<210;i++){clock+=.016;updateMotion(.016)}

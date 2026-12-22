@@ -75,6 +75,7 @@ function integrateFall(body,dt){
   upper.quaternion.setFromUnitVectors(downAxis,tmp.subVectors(at(mid),at(base)).normalize())
   lower.quaternion.setFromUnitVectors(downAxis,tmp.subVectors(at(tip),at(mid)).normalize().applyQuaternion(upper.quaternion.clone().invert()))
  }
+ if(!body.thump&&at(0).y<ground(at(0).x,at(0).z)+.27){body.thump=true;contact(136,.32,.83/(1+dist(p,a)*.25),'lowpass')}
  a.shade.position.copy(at(0));a.shade.position.y=ground(at(0).x,at(0).z)+.035
  a.shade.scale.set(2.4,2.7,1)
 }
@@ -104,7 +105,7 @@ function animateBody(a,h,d){
  if(a.state==='down'){a.tag.visible=a.beam.visible=false;return true}
  const o=a.a,t=clock-a.kneelAt,k=sm((t-.18)/.78),lift=sm(t/.55),bend=sin(k*Math.PI)
  o.position.set(a.x,h-.399*k-.064*bend,a.z)
- o.children[0].rotation.x=-.096*k-.13*bend+.016*sin(clock*2.4)
+ o.children[0].rotation.z=0;o.children[0].rotation.x=-.096*k-.13*bend+.016*sin(clock*2.4)
  for(let i=0;i<2;i++){
   const j=i*2-1,leg=o.children[i+1],arm=o.children[i+3]
   let f=sm((t-.12-i*.2)/.67)

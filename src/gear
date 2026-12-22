@@ -43,7 +43,40 @@ function finishGun(body,i){
  part(-.075,-.02,-.439,.069,.081,.17,0x36302a,ball,.45,-.08,-.42)
  part(-.057,.011,-.469,.039,.037,.087,0x594e39,ball,.27,0,-.4)
  }
+ if(i===2){
+ for(let n=0;n<8;n++)part(0,.017-n*.014,0,.063,.009,.063,strap,round)
+ for(let j of [-1,1]){
+ part(-.012,.215,j*.006,.014,.188,.004,0x535c62)
+ part(.019,.216,j*.005,.01,.229,.005,0xb3bbc0,cube,0,j*.26)
+ for(let n=0;n<6;n++)part(-.026,.145+n*.014,j*.003,.008,.006,.005,steel,cube,0,0,.44)
+ }}
+ if(i===0){
+ for(let j of [-1,1]){
+ for(let n=0;n<8;n++)part(j*.048,.02,-.404-n*.023,.008,.031,.013,0x38322b,cube,0,0,.13)
+ part(j*.037,.04,-.234,.012,.021,.093,0x161818)
+ }
+ for(let k=0;k<8;k++)part(-.064,-.002,-.521+k*.019,.061,.014,.008,0x343629,cube,.07,0,-.45)
+ }
  join(body)
+ if(i!==2){
+ let slide=new T.Group
+ if(i===1){
+ piece(slide,0,.025,-.114,.087,.079,.252,0x323638)
+ piece(slide,0,.066,-.126,.067,.009,.218,steel)
+ piece(slide,0,.071,-.123,.044,.004,.064,black)
+ for(let j of [-1,1]){
+ for(let k=0;k<9;k++)piece(slide,j*.045,.028,-.007-k*.006,.004,.053,.003,black,cube,-.15)
+ piece(slide,j*.024,.083,-.018,.019,.026,.027,black)
+ piece(slide,j*.024,.086,-.003,.007,.007,.004,0xb8e9bc)
+ }
+ piece(slide,0,.084,-.228,.009,.019,.016,0xffbe63)
+ }else{
+ piece(slide,.047,.019,-.175,.016,.048,.127,steel)
+ piece(slide,.074,.014,-.123,.084,.017,.027,black)
+ piece(slide,.111,.015,-.123,.029,.029,.035,0x474848,ball)
+ }
+ join(slide);slide.name='action';body.add(slide)
+ }
  let mat=body.children[0].material,prev=mat.onBeforeCompile
  mat.customProgramCacheKey=()=> 'brushedSteel03'
  mat.onBeforeCompile=s=>{

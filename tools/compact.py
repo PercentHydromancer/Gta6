@@ -4,7 +4,7 @@ Use the same game, but encode the three soundscapes as stereo AAC-LC.
 import base64, subprocess, zipfile
 from pathlib import Path
 root=Path(__file__).resolve().parents[1]
-output=root/'downloads/NorthCape-07.ipa'
+output=root/'downloads/NorthCape-08.ipa'
 with zipfile.ZipFile(root/'NorthCape-unsigned.ipa') as source,zipfile.ZipFile(output,'w') as archive:
  for meta in source.infolist():
   name=Path(meta.filename)

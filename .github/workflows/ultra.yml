@@ -1,0 +1,20 @@
+name: Package 0.8 offline IPA
+on: workflow_dispatch
+permissions:
+  contents: write
+jobs:
+  package:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: v0.8.0
+          persist-credentials: false
+      - run: python3 tools/offline.py
+      - run: |
+          unzip -tq NorthCape-unsigned.ipa
+          mv NorthCape-unsigned.ipa NorthCape-08-Ultra.ipa
+          gh release upload v0.8.0 NorthCape-08-Ultra.ipa
+        env:
+          GH_TOKEN: ${{ github.token }}

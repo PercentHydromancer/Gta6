@@ -44,6 +44,15 @@ function buildUAV(friendly){
  }
  box(0,-.09,-.265,.069,.014,.069,0x12212c,round,1.57)
  box(-.009,-.082,-.274,.027,.008,.027,0x97e2fa,round,1.57)
+ for(let j of [-1,1]){
+ box(j*.164,-.018,.011,.016,.024,.316,steel)
+ for(let k of [-1,1]){
+ for(let n=0;n<4;n++)box(j*(.226+n*.021),.03,k*(.184+.017*n),.008,.007,.054,black,cube,0,-j*k*.678)
+ box(j*.398,.129,k*.327,.033,.032,.033,0xb3a691,round)
+ }
+ box(j*.058,.09,-.216,.058,.029,.013,black)
+ box(j*.058,.09,-.225,.026,.018,.026,0x598788,round,1.57)
+ }
  join(body)
  let rotor=new T.Group(),propellers=[]
  for(let j of [-1,1])for(let k of [-1,1]){

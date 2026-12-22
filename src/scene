@@ -103,6 +103,12 @@ put(u,y-.68,z+t,.19,1.85,.68,0xb8936f,cube,'timber')
 for(let k=0;k<2;k++)put(u,y+.12+k*.22,z+t,.94,.33,.89,k?0x978d71:0x76674d,ball,'wall',rr()*.15,rr()*.15)
 if((t+n)%2<.65)put(u-j*.22,y-.52,z+t,.15,2,.15,0x745a41,cube,'timber')
 }}
+for(let t=-n+2;t<n-1;t+=2){
+ let u=x+1.073,v=z+t,y=ground(x,v)
+ put(u,y+1.184,v,.054,.064,2.07,0x272a25,cube,'plain',0,0,Math.atan((ground(x,v-1)-ground(x,v+1))*.5))
+ put(u-.047,y+1.19,v,.08,.171,.056,0x706251)
+ if(t%4===1){put(x-.84,y+.184,v,.348,.337,.681,0x4e5140,cube,'timber');put(x-.84,y+.344,v,.37,.043,.695,0x383827)}
+}
 for(let t=-n;t<n;t+=.38){
 let y=ground(x,z+t)
 put(x,y,z+t,2.35,.105,.36,0xbda288,cube,'timber',0,0,Math.atan(ground(x,z+t-.5)-ground(x,z+t+.5)))}
@@ -119,6 +125,15 @@ houses.push([x,z]);let y=g0(x,z)+.12,col=[0xfff7d8,0xf06e45,0x9ac4b9,0xc28357][i
 function wall(dx,dz,w,d){put(x+dx,y+1.15,z+dz,w,5.1,d,col,cube,id%4===1?'siding':'wall');put(x+dx,y-.57,z+dz,w+.084,1.44,d+.084,0x80786c,cube,'rock');blocks.push({x:x+dx,z:z+dz,w,d,h:y+3.7})}
 wall(0,-3.3,9,.32);shadow(x,z,9,7,5)
 shade(x,z,5.7,4.6,.88)
+put(x,y+5.46,z,.23,.23,8.08,0x4e4c49,round,'plain',0,0,1.571)
+for(let k of [-1,1]){
+ put(x+4.74*k,y+3.48,z,.15,.143,7.94,0x505152,round,'plain',0,0,1.571)
+ for(let t=0;t<4;t++)put(x+k*4.8,y+.43+t*.91,z+2.965,.139,.046,.144,0x2e3337)
+ put(x+k*1.125,y+1.454,z+3.546,.166,2.912,.145,0xb7ab88,cube,'timber')
+}
+put(x+.972,y+2.166,z+3.64,.156,.173,.132,0x393b38)
+put(x+.972,y+2.146,z+3.70,.113,.117,.122,0xffd394,cube,'lit')
+put(x+.972,y+2.244,z+3.70,.26,.046,.27,0x353631)
 for(let j of [-1,1]){
 wall(j*4.38,0,.28,6.6);wall(j*2.85,3.3,3.4,.32)
 put(x+j*2.34,y+4.47,z,5.27,.23,7.95,roof,cube,id%2?'roof':'tile',-j*.37)

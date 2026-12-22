@@ -5,7 +5,7 @@ def read(n):return (root/'src'/n).read_text()
 def embed(m):
  n=m[1]
  return 'data:image/webp;base64,'+base64.b64encode((root/'assets'/(n+'.webp')).read_bytes()).decode()
-s=read('scene').replace('//ANATOMY',read('anatomy')).replace('__RUINS__',read('ruins')).replace('//TERRAIN',read('terrain')).replace('//DETAILS',read('details')).replace('//GEAR',read('gear'))+read('drone')+read('effects')+read('motion')+read('combat')+read('sim')
+s=read('scene').replace('//ANATOMY',read('anatomy')).replace('__RUINS__',read('ruins')).replace('//TERRAIN',read('terrain')).replace('//DETAILS',read('details')).replace('//GEAR',read('gear'))+read('drone')+read('effects')+read('motion')+read('combat')+read('impact')+read('sim')
 s=s.replace('//DISTRICTS',read('districts')).replace('//TILES',read('tiles'))+read('controller')+read('hd')+read('end')
 (root/'build').mkdir(exist_ok=True)
 (root/'build/check.js').write_text('function startCape(){'+s.split('</script>')[0])
