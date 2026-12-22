@@ -1,0 +1,99 @@
+// NCP1 files are data only. Decode one ground patch at a time, without unpacking the file.
+const regionFiles=new Map(),landPages=new Map()
+const ncpSize=1649084272,pcmBytes=11520044
+const regionalMap={value:neutral},useRegion={value:0},dryWeather={value:1}
+let activeFile=null,streamBusy=false,streamPlan=[],retryPage=0,regionSound=-1,regionAt=0,pageTime=-1,priorLite=false
+const crcTable=Uint32Array.from({length:256},(_,v)=>{
+ for(let n=0;n<8;n++)v=(v>>>1)^((v&1)?0xedb88320:0)
+ return v>>>0
+})
+function checkBlock(bytes){
+ let v=-1
+ for(let i=0;i<bytes.length;i++)v=(v>>>8)^crcTable[(v^bytes[i])&255]
+ return (~v)>>>0
+}
+async function inspectPack(file){
+ if(file.size!==ncpSize)throw Error('Проверь размер файла. Нужен целый пакет .ncp версии 1.0.')
+ let meta=JSON.parse((await file.slice(0,4096).text()).split('\n')[0])
+ if(meta.format!=='NCP1'||meta.size!==ncpSize||meta.tiles!==100||!Number.isInteger(meta.region)||meta.region<0||meta.region>7||!Array.isArray(meta.crc32)||meta.crc32.length!==100)throw Error('Формат пакета не поддерживается.')
+ return {file,meta}
+}
+function surfaceTexture(raw,side,color){
+ let data=raw
+ if(color){
+  data=new Uint8Array(side*side*4)
+  for(let i=0,j=0;i<data.length;i+=4){data[i]=raw[j++];data[i+1]=raw[j++];data[i+2]=raw[j++];data[i+3]=255}
+ }
+ const t=new T.DataTexture(data,side,side)
+ if(color)t.colorSpace=T.SRGBColorSpace
+ t.generateMipmaps=true;t.minFilter=T.LinearMipmapLinearFilter;t.magFilter=T.LinearFilter;t.anisotropy=4;t.needsUpdate=true
+ return t
+}
+async function openAtlas(pack){
+ activeFile=pack
+ if(!pack)return
+ try{
+ const bytes=new Uint8Array(await pack.file.slice(1600004096,1603004096).arrayBuffer())
+ if(bytes.length!==3000000)throw Error()
+ regionalMap.value=surfaceTexture(bytes,1000,true)
+ useRegion.value=1
+ }catch{activeFile=null;notifyPilot('Нет доступа к пакету. Включён базовый рельеф.',5)}
+}
+function dropPage(key){
+ const item=landPages.get(key),tile=patches.get(key)
+ if(tile)tile.material=terrain
+ item.color.dispose();item.normal.dispose();item.mat.dispose();landPages.delete(key)
+}
+async function readPage(key){
+ streamBusy=true
+ try{
+ const [ix,iz]=key.split(' ').map(Number),id=(iz+5)*10+(ix+5),start=4096+16000000*id
+ let bytes=new Uint8Array(await activeFile.file.slice(start,start+16000000).arrayBuffer())
+ if(bytes.length!==16000000||checkBlock(bytes)!==activeFile.meta.crc32[id])throw Error('CRC')
+ if(!streamPlan.includes(key)||!patches.has(key))return
+ const color=surfaceTexture(bytes.subarray(0,12000000),2000,true)
+ const normal=surfaceTexture(bytes.slice(12000000),1000,false)
+ const mat=terrain.clone()
+ mat.onBeforeCompile=shader=>{
+  terrain.onBeforeCompile(shader)
+  Object.assign(shader.uniforms,{localAlbedo:{value:color},localDetail:{value:normal},pageCorner:{value:new T.Vector2(ix,iz)}})
+  shader.defines={...shader.defines,NEAR_PAGE:1}
+ }
+ mat.customProgramCacheKey=()=>'NCP1'
+ patches.get(key).material=mat
+ landPages.set(key,{mat,color,normal})
+ }catch{retryPage=time+12;notifyPilot('Ошибка чтения участка. Показан обзорный рельеф.',4)}
+ finally{streamBusy=false}
+}
+function streamRegion(){
+ if(!activeFile||!useRegion.value)return
+ if(pageTime>time&&priorLite===lightMode)return
+ priorLite=lightMode;pageTime=time+.12
+ dryWeather.value=lightIndex===2?0:1
+ let x=C.position.x/64,z=C.position.z/64
+ const plan=[]
+ if(!lightMode){
+  for(let key of patches.keys()){
+   const [i,j]=key.split(' ').map(Number)
+   if(i< -5||j< -5||i>=5||j>=5)continue
+   const d=hypot(max(0,abs(x-i-.5)-.5),max(0,abs(z-j-.5)-.5))
+   if(d<.45)plan.push([key,d])
+  }
+ }
+ streamPlan=plan.sort((a,b)=>a[1]-b[1]).slice(0,4).map(v=>v[0])
+ for(let key of landPages.keys())if(!streamPlan.includes(key))dropPage(key)
+ const key=streamPlan.find(k=>!landPages.has(k))
+ if(key&&!streamBusy&&time>=retryPage)readPage(key)
+}
+async function packBed(part){
+ const start=1603004096+part*pcmBytes
+ const data=await activeFile.file.slice(start,start+pcmBytes).arrayBuffer()
+ if(data.byteLength!==pcmBytes)throw Error('WAV')
+ return data
+}
+function selectTrack(){
+ const battle=units.some(a=>!a.ally&&!a.state&&a.hp>0&&dist(p,a)<29)
+ const next=airMode?3:lightIndex===2?2:battle?1:0
+ if(next!==regionSound&&(regionSound<0||time-regionAt>4)){regionSound=next;regionAt=time}
+ return 'atlas'+regionSound
+}

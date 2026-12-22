@@ -1,0 +1,69 @@
+// Orders on the expanded tactical map. Build a local walkable grid only when commanded.
+let order='follow',rallyPoint=null,placing=false
+function orderUI(){
+ rally.classList.toggle('on',order==='follow'&&!placing)
+ waitHere.classList.toggle('on',order==='hold'&&!placing)
+ setPoint.classList.toggle('on',placing||order==='point')
+ setPoint.textContent=placing?'Укажи место':'К точке'
+}
+function squadCommand(next,point=null){
+ order=next;rallyPoint=point;placing=false
+ for(let a of units.filter(a=>a.ally)){
+  a.route=[]
+  if(point&&a.hp>0)a.route=squadPath(a,point)
+ }
+ orderUI()
+ map.classList.remove('big')
+ notifyPilot(next==='follow'?'Отряд следует за тобой':next==='hold'?'Отряд держит позицию':units.some(a=>a.ally&&a.route.length)?'Отряд идёт к метке':'Путь к метке закрыт')
+ tone(420,630,.13,.033)
+}
+function squadPath(a,point){
+ const x0=Math.round(a.x),z0=Math.round(a.z)
+ if(hypot(point.x-x0,point.z-z0)>132)return []
+ const seen=new Set(),pending=[{x:x0,z:z0}]
+ for(let i=0;i<pending.length&&i<66000;i++){
+  const node=pending[i]
+  if(dist(node,point)<1.75){
+   let path=[]
+   for(let step=node;step.parent;step=step.parent)path.push({x:step.x,z:step.z})
+   return path
+  }
+  for(let [u,v] of [[1,0],[-1,0],[0,1],[0,-1]]){
+   let x=node.x+u,z=node.z+v,key=x*1024+z
+   if(seen.has(key)||abs(x)>=limit||abs(z)>=limit)continue
+   seen.add(key)
+   if(nearBlocks(x,z).some(o=>inside(x,z,o,.38)||inside(x-u*.5,z-v*.5,o,.32)))continue
+   pending.push({x,z,parent:node})
+  }
+ }
+ return []
+}
+function followOrders(a,dt){
+ if(!a.route?.length)return
+ let q=a.route.at(-1),d=dist(q,a)
+ if(d<.18){a.route.pop();return}
+ const step=min(1,dt*4.9/d)
+ move(a,(q.x-a.x)*step,(q.z-a.z)*step)
+}
+rally.onclick=()=>squadCommand('follow')
+waitHere.onclick=()=>squadCommand('hold')
+setPoint.onclick=()=>{placing=!placing;orderUI()}
+map.onclick=e=>{
+ if(placing&&map.classList.contains('big')&&(e?.detail||e?.clientX)){
+  const rect=map.getBoundingClientRect()
+  const pos={x:((e.clientX-rect.x)/rect.width-.5)*420/.624,z:((e.clientY-rect.y)/rect.height-.5)*420/.624}
+  if(dist(pos,p)>100||max(abs(pos.x),abs(pos.z))>318){setPoint.textContent='До 100 м';return}
+  squadCommand('point',pos);return
+ }
+ placing=false;orderUI();map.classList.toggle('big')
+ if(map.classList.contains('big')&&document.pointerLockElement)document.exitPointerLock()
+ else if(!map.classList.contains('big')&&matchMedia('(pointer:fine)').matches&&!document.pointerLockElement)view.requestPointerLock?.()
+}
+function orderMarker(c,scale,wide){
+ if(wide&&placing){
+  c.strokeStyle='#80fff1';c.lineWidth=1/scale;c.beginPath();c.arc(p.x,p.z,100,0,7);c.stroke()
+ }
+ if(!rallyPoint)return
+ c.save();c.translate(rallyPoint.x,rallyPoint.z);c.rotate(.785)
+ c.strokeStyle='#81ffff';c.lineWidth=3/scale;c.strokeRect(-8/scale,-8/scale,16/scale,16/scale);c.restore()
+}

@@ -5,11 +5,17 @@ const neutral=new T.DataTexture(new Uint8Array([128,128,255,255]),1,1)
 neutral.needsUpdate=true
 const landMaps={soil:{value:mud},lane:{value:asphalt},shingleMap:{value:gravel},leafB:{value:neutral},soilB:{value:neutral},laneB:{value:neutral},shingleMapB:{value:neutral}}
 terrain.onBeforeCompile=s=>{
-Object.assign(s.uniforms,{...landMaps,oc:{value:shadowMap},skies:terrainSky,reflectSun:sunAngle,seconds:tick})
+Object.assign(s.uniforms,{...landMaps,regionalMap,useRegion,dryWeather,oc:{value:shadowMap},skies:terrainSky,reflectSun:sunAngle,seconds:tick})
 s.vertexShader='varying vec3 groundPos;varying vec3 nGround;\n'+s.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\ngroundPos=position;nGround=normal;')
 s.fragmentShader=`
 varying vec3 groundPos,nGround;
 uniform sampler2D soil,lane,oc,shingleMap,skies,soilB,leafB,laneB,shingleMapB;
+uniform sampler2D regionalMap;
+uniform float useRegion,dryWeather;
+#ifdef NEAR_PAGE
+uniform sampler2D localAlbedo,localDetail;
+uniform vec2 pageCorner;
+#endif
 uniform float seconds;uniform vec3 reflectSun;
 float rnd(vec2 p){vec3 h=fract(p.xyx*vec3(.1031,.1030,.0973));h+=dot(h,h.yzx+33.33);return fract((h.x+h.y)*h.z);}
 float valueNoise(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(rnd(i),rnd(i+vec2(1,0)),f.x),mix(rnd(i+vec2(0,1)),rnd(i+1.),f.x),f.y);}
@@ -54,6 +60,21 @@ vec3 shoulder=mix(earth*1.75,gravelTint*.78,smoothstep(.03,.91,sandMix+.23));
 float shadeFactor=texture2D(oc,vMapUv/32.).r;
 vec2 relief=mix(mix(texture2D(leafB,vMapUv*4.05).xy,texture2D(soilB,a*.185).xy,smoothstep(.25,.84,variation-.16)),texture2D(shingleMapB,a*.36).xy,edges);
 relief=2.*mix(relief,texture2D(laneB,a*.19).xy,isRoad)-1.;
+if(useRegion>.5){
+ vec3 distant=texture2D(regionalMap,clamp(a/640.+.5,vec2(.001),vec2(.999))).rgb;
+ vec3 surface=distant;
+ #ifdef NEAR_PAGE
+ vec2 pageUV=a/64.-pageCorner;
+ vec4 info=texture2D(localDetail,pageUV);
+ float blend=(1.-smoothstep(16.,29.,distance(cameraPosition.xz,a)))*smoothstep(0.,.018,min(min(pageUV.x,pageUV.y),min(1.-pageUV.x,1.-pageUV.y)));
+ surface=mix(distant,texture2D(localAlbedo,pageUV).rgb*(1.-info.b*(.06+.29*(1.-dryWeather))),blend);
+ relief=mix(relief,2.*info.rg-1.,blend*(1.-edges));
+ shoulder=mix(shoulder,surface*1.26,info.a*blend*.63);
+ #endif
+ vec3 grain=texture2D(map,a*.62).rgb;
+ float micro=clamp(.81+dot(grain,vec3(.55,1.2,.36)),.74,1.45);
+ groundBase=mix(groundBase,surface*1.18*micro,.86);
+}
 shadeFactor*=clamp(1.+dot(relief,vec2(.31,.44)),.55,1.35);
 diffuseColor.rgb*=mix(mix(groundBase,shoulder,edges),pavement,isRoad)*shadeFactor*vColor.b;
 `).replace('#include <color_fragment>','').replace('#include <opaque_fragment>',`

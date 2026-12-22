@@ -66,7 +66,7 @@ function switchMaps(n,pair){
  }else if(mats[n]){
   const m=mats[n];m.map=color;m.normalMap=pair?bump:null;m.normalScale.set(.66,.66);m.needsUpdate=true
  }else{
-  if(n==='leaf')terrain.map=color
+  if(n==='leaf'){terrain.map=color;for(let page of landPages.values())page.mat.map=color}
   else landMaps[n].value=color
   landMaps[n+'B'].value=bump
  }
@@ -117,9 +117,14 @@ function fadeBed(){
  source.stop(audio.currentTime+1.6);source.onended=()=>gain.disconnect();soundscape=null
 }
 async function loadBed(name){
- let raw=atob(await resource(name)),bytes=new Uint8Array(raw.length)
+ let input
+ if(name.startsWith('atlas'))input=await packBed(Number(name.slice(5)))
+ else{
+ const raw=atob(await resource(name)),bytes=new Uint8Array(raw.length)
  for(let i=0;i<bytes.length;i++)bytes[i]=raw.charCodeAt(i)
- let buffer=await audio.decodeAudioData(bytes.buffer)
+ input=bytes.buffer
+ }
+ let buffer=await audio.decodeAudioData(input)
  if(lightMode)return
  fadeBed()
  let source=audio.createBufferSource(),gain=audio.createGain()
@@ -129,7 +134,7 @@ async function loadBed(name){
 }
 let scoreStage=-1,scorePart=0
 function updateHD(){
- if(!hasHD||checkHD>time)return
+ if((!hasHD&&!activeFile)||checkHD>time)return
  checkHD=time+.2
  let x=C.position.x,z=C.position.z
  let zone=lightMode?'lite':x>125?(z<80?'port':'airstrip'):x< -100?'fort':z<0?'hills':'village'
@@ -140,8 +145,8 @@ function updateHD(){
   regionID=region;focusMaterial=next
   lastZone=zone
   const extra={port:['iron','concrete','brick'],airstrip:['iron','paint','timber'],fort:['rock','timber','tile'],hills:['siding','rock','roof'],village:['wall','roof','timber']}
-  desired=lightMode?[]:['lane','leaf','shingleMap','soil',...extra[zone],...(highRes?Object.keys(detailNames):[])]
-  if(focusMaterial&&!desired.includes(focusMaterial))desired.push(focusMaterial)
+  desired=lightMode||!hasHD?[]:['lane','leaf','shingleMap','soil',...extra[zone],...(highRes?Object.keys(detailNames):[])]
+  if(hasHD&&focusMaterial&&!desired.includes(focusMaterial))desired.push(focusMaterial)
   for(let n of activeHD.keys())if(!detailNames[n]&&(activeHD.get(n).large!==(n===focusMaterial)||activeHD.get(n).large&&activeHD.get(n).key!==textureName(n)))switchMaps(n,null)
   for(let n of activeHD.keys())if(!desired.includes(n))switchMaps(n,null)
   if(lightMode)fadeBed()
@@ -155,6 +160,11 @@ function updateHD(){
   if(!failedHD.has(field()))bed=field()
  }
  if(!live)return
+ if(activeFile){
+  let regionTrack=selectTrack()
+  if(!failedHD.has(regionTrack))bed=regionTrack
+  else if(!hasHD)return
+ }
  let sound=audio&&soundscape?.name!==bed&&!failedHD.has(bed)
  let name=sound?bed:desired.find(n=>!activeHD.has(n)&&!failedHD.has(n))
  if(!name)return

@@ -115,3 +115,55 @@
  #hud #task{top:16%;left:50%}#hud #msg{top:27%;font-size:11px}#hud #pad{left:16%;top:68%}#hud #sprint{left:16%;top:55%}#hud #leftFire{left:15%;top:40%}
  #hud #fire{left:85%;top:62%}#hud #aim{left:87%;top:48%}#hud #prone{left:85%;top:82%}#hud #crouch{left:69%;top:82%}#hud #reload{left:86%;top:73%}#hud #heal{left:14%;top:83%}#hud #stats{bottom:10%;left:5%}#hud #stats i{width:28vw}#hud #take{bottom:23%;left:45%}
 }
+#openOps{background:#17282cf2;color:#ffce7f;border-color:#ffc76d9c;min-height:49px;padding:0 20px}
+#ops{position:fixed;inset:0;background:#050e15bf;display:grid;place-items:center;z-index:8;padding:2vh max(2vw,env(safe-area-inset-left),env(safe-area-inset-right))}
+#ops *{touch-action:pan-y}
+.opsPanel{width:min(930px,100%);max-height:96dvh;overflow:auto;background:linear-gradient(125deg,#1a292d,#0a151b);border:1px solid #8199995c;box-shadow:0 15px 55px #0008}
+.opsBar,.opRow{display:flex;align-items:center;gap:8px}
+.opsBar{justify-content:space-between;border-bottom:1px solid #ffffff2b;padding:4px 15px 4px 20px}
+.opsBar strong{font-size:12px;letter-spacing:2.5px;color:#ffd187}
+#opsBack{padding:0;width:37px;height:37px;font:26px Arial;border:0;background:none}
+.opGrid{display:grid;grid-template-columns:32% 68%}
+#opList{display:flex;flex-direction:column;overflow:auto;max-height:min(74vh,540px);padding:8px 0;background:#0713198c}
+#opList button{display:flex;align-items:center;width:100%;color:#e6edef;background:transparent;border:0;border-left:3px solid transparent;gap:13px;border-radius:0;min-height:51px;padding:10px 15px;text-align:left}
+#opList button.on{border-left-color:#ffc76a;color:#ffce7b;background:linear-gradient(90deg,#bf843535,#bf843507)}
+#opList button small{font:12px monospace;letter-spacing:0;color:#87a0a4}
+#opList button em{font:10px Arial;color:#77f7d2;margin-left:auto}
+.opRight{padding:16px 20px 20px;min-width:0}
+#routeBox{position:relative;height:clamp(160px,40vh,300px);border:1px solid #69898569;background:#0a1c20;overflow:hidden}
+#routePreview{position:absolute;width:100%;height:100%}
+#weatherLabel{position:absolute;right:7px;top:7px;background:#081815c7;padding:5px 9px;font-size:10px;color:#fff0cb}
+#opName{font-size:26px;letter-spacing:-.04em;margin:14px 0 5px}
+#opInfo{font-size:13px;color:#dfe4e3;font-weight:400;line-height:1.45;margin:5px 0 10px;max-width:none}
+#installStatus{color:#a2bebd;font-size:12px;line-height:1.4;font-weight:500;margin:6px 0 12px}
+.opRow{flex-wrap:wrap}.opRow button{min-height:42px}
+#chooseOp{margin-left:auto;background:#ffc86d;color:#172020}
+#resumeOp{color:#9af1cf;border-color:#429c83}
+#objective{position:absolute;left:50%;top:15%;transform:translateX(-50%);background:#101b1fcc;padding:7px 12px;font-size:11px;text-align:center;letter-spacing:.6px}
+#objective div{background:#8ba99b54;height:3px;margin-top:5px}
+#jobFill{background:#ffca6b}
+#hud:has(#objective:not([hidden])) #msg{top:31%}
+@media(max-height:530px){
+ #openOps{min-height:39px;padding:0 14px}.opsBar{padding:1px 10px}
+ #opList{max-height:calc(95dvh - 42px)}#opList button{min-height:41px;padding:8px 10px;gap:7px}
+ .opRight{padding:8px 12px;max-height:calc(95dvh - 42px);overflow:auto}
+ #routeBox{height:clamp(103px,42vh,218px)}#opName{margin:7px 0 2px;font-size:19px}
+ #opInfo,#installStatus{margin:4px 0 7px;font-size:11px}.opRow button{min-height:38px;padding:6px 10px}
+ #objective{top:17%;font-size:10px;padding:4px 8px}
+}
+@media(max-width:600px){
+ .actions{gap:5px;flex-wrap:wrap}#menu #go,#menu #help,#openOps{font-size:11px;padding:12px 10px;min-height:40px}
+}
+@media(orientation:portrait){
+ .opGrid{grid-template-columns:1fr}#opList{display:grid;grid-template-columns:1fr 1fr;max-height:26vh}
+ #opList button{font-size:11px;min-height:39px;gap:6px;padding:7px}
+ .opRight{padding:11px}#routeBox{height:24vh}#opName{font-size:20px}
+ #objective{top:23%;font-size:10px}#hud:has(#objective:not([hidden])) #msg{top:32%}
+}
+#orders{display:none;pointer-events:auto;position:absolute;left:50%;bottom:1%;transform:translateX(-50%);z-index:6;gap:4px;padding:3px;background:#08191dec;border-radius:6px;white-space:nowrap}
+#map.big~#orders{display:flex}
+#orders button{font-size:12px;min-height:39px;padding:8px 16px}
+#orders .on{color:#082427;background:#8ae9d5}
+#hud #map.big{width:77vmin;height:77vmin;top:44%;background:#081216}
+#hud.editing #orders{display:none}
+@media(orientation:portrait){#hud #map.big{width:94vw;height:94vw;top:46%}#orders{bottom:16%}}

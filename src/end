@@ -104,7 +104,7 @@ if(a.burst>0){a.burst-=dt;a.beam.visible=true;a.beam.position.set(a.x-sin(q)*1.1
 a.shade.rotation.x=-1.571-Math.atan(ground(a.x,a.z+.5)-ground(a.x,a.z-.5))
 a.shade.rotation.y=Math.atan(ground(a.x+.5,a.z)-ground(a.x-.5,a.z))
 a.shade.position.set(a.x-.08,h+.055,a.z+.13)}
-streamLand();updateHD();for(let mt of ridge){mt.userData.mesh.position.set(C.position.x,0,C.position.z)}
+streamLand();streamRegion();updateHD();for(let mt of ridge){mt.userData.mesh.position.set(C.position.x,0,C.position.z)}
 for(let [o,r] of tiles)o.visible=!(lightMode&&o.geometry===blade)&&C.position.distanceTo(o.boundingSphere.center)<(lightMode?r*.59:r)+o.boundingSphere.radius;weather(dt);shadeWorld();display();requestAnimationFrame(frame)}
 frame(0)
 }

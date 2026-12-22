@@ -1,4 +1,4 @@
-name: Package 0.9 offline IPA
+name: Package 1.0 offline IPA
 on: workflow_dispatch
 permissions:
   contents: write
@@ -7,15 +7,14 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 22
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
         with:
-          ref: v0.9.0
           persist-credentials: false
       - run: python3 -m pip install numpy scipy
       - run: python3 tools/offline.py
       - run: |
-          unzip -tq NorthCape-09-Ultra.ipa
-          stat -c %s NorthCape-09-Ultra.ipa
-          gh release upload v0.9.0 NorthCape-09-Ultra.ipa
+          unzip -tq NorthCape-10-Ultra.ipa
+          stat -c %s NorthCape-10-Ultra.ipa
+          gh release upload v1.0.0 NorthCape-10-Ultra.ipa
         env:
           GH_TOKEN: ${{ github.token }}

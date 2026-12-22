@@ -91,6 +91,10 @@ moveHud.onclick=()=>{
  hud.classList.add('editing');reload.hidden=false;drawMap()
 }
 restore.onclick=()=>{preset={};positionHud();storeHud()}
+saveHud.onpointerup=e=>{
+ // Some mobile browsers suppress click immediately after dragging.
+ if(e.pointerType==='touch'&&!editBar.hidden){e.preventDefault();saveHud.click()}
+}
 saveHud.onclick=()=>{
  editing=null;hud.hidden=editBar.hidden=true;guide.hidden=menu.hidden=false
  hud.classList.remove('editing');hud.classList.toggle('flying',airMode);reload.hidden=weapon===2;storeHud()
