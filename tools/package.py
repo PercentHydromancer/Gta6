@@ -6,7 +6,7 @@ info={
  'CFBundleName':'NorthCape','CFBundleDisplayName':'Северный мыс','CFBundleExecutable':'NorthCape',
  'CFBundleIdentifier':'com.percenthydromancer.northcape','CFBundlePackageType':'APPL',
  'CFBundleDevelopmentRegion':'ru','CFBundleInfoDictionaryVersion':'6.0',
- 'CFBundleSupportedPlatforms':['iPhoneOS'],'CFBundleVersion':'5','CFBundleShortVersionString':'0.5.0',
+ 'CFBundleSupportedPlatforms':['iPhoneOS'],'CFBundleVersion':'6','CFBundleShortVersionString':'0.6.0',
  'LSRequiresIPhoneOS':True,'UIRequiredDeviceCapabilities':['arm64'],'MinimumOSVersion':'16.0',
  'UISupportedInterfaceOrientations':['UIInterfaceOrientationLandscapeRight','UIInterfaceOrientationLandscapeLeft'],
  'UIRequiresFullScreen':True,'UIDeviceFamily':[1],'UIStatusBarHidden':True,'UILaunchScreen':{},
@@ -20,5 +20,6 @@ def write(archive,name,data,executable=False):
 with zipfile.ZipFile(base/'NorthCape-unsigned.ipa','w') as archive:
  write(archive,'Info.plist',plistlib.dumps(info))
  write(archive,'NorthCape',(base/'build/NorthCape').read_bytes(),True)
- write(archive,'index.html',(base/'index.html').read_bytes())
+ for resource in [base/'build/HD/index.html',*sorted((base/'build/HD/hd').glob('*.js'))]:
+  if resource.is_file():write(archive,resource.relative_to(base/'build/HD').as_posix(),resource.read_bytes())
  for icon in (base/'ios').glob('Icon*.png'):write(archive,icon.name,icon.read_bytes())

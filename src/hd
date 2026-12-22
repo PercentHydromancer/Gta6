@@ -1,0 +1,81 @@
+const hasHD=false
+const catalog={lane:'asphalt_02',leaf:'grass_ground',soil:'brown_mud_02',shingleMap:'gravel_ground_01',wall:'rough_plaster_03',siding:'weathered_plank_siding',roof:'roof_slates_02',tile:'clay_roof_tiles',timber:'weathered_planks',rock:'rocky_terrain_02',paint:'distressed_painted_planks',iron:'rusty_metal_02',concrete:'cracked_concrete',brick:'red_brick'}
+const originals={lane:asphalt,leaf:grass,soil:mud,shingleMap:gravel}
+for(let n in catalog)if(mats[n])originals[n]=mats[n].map
+let busy=false,activeHD=new Map,failedHD=new Set,soundscape=null,desired=[],lastZone='',checkHD=0
+function resource(name){
+ return new Promise((ok,fail)=>{
+ const script=document.createElement('script')
+ let data
+ window.capeAsset=b=>data=b
+ script.onload=script.onerror=()=>{script.remove();delete window.capeAsset;data?ok(data):fail(Error(name))}
+ script.src='hd/'+name+'.js';document.head.append(script)
+ })
+}
+function switchMaps(n,pair){
+ const [color,bump]=pair||[originals[n],neutral]
+ if(mats[n]){
+  const m=mats[n];m.map=color;m.normalMap=pair?bump:null;m.normalScale.set(.66,.66);m.needsUpdate=true
+ }else{
+  if(n==='leaf')terrain.map=color
+  else landMaps[n].value=color
+  landMaps[n+'B'].value=bump
+ }
+ if(pair)activeHD.set(n,pair)
+ else{for(const t of activeHD.get(n))t.dispose();activeHD.delete(n)}
+}
+async function loadMaterial(n){
+ const pair=[]
+ try{
+ for(let kind of ['diff','nor_gl']){
+  const data=await resource(catalog[n]+'_'+kind+'_2k')
+  const im=new Image
+  im.src='data:image/jpeg;base64,'+data
+  await im.decode()
+  let tex=new T.Texture(im)
+  if(kind==='diff')tex.colorSpace=T.SRGBColorSpace
+  tex.wrapS=tex.wrapT=T.RepeatWrapping;tex.anisotropy=4
+  const base=originals[n];tex.center.copy(base.center);tex.rotation=base.rotation;tex.repeat.copy(base.repeat)
+  tex.needsUpdate=true;pair.push(tex)
+ }
+ if(desired.includes(n))switchMaps(n,pair)
+ else pair.forEach(t=>t.dispose())
+ }catch(e){pair.forEach(t=>t.dispose());throw e}
+}
+function fadeBed(){
+ if(!soundscape)return
+ const {source,gain}=soundscape
+ gain.gain.setTargetAtTime(.0001,audio.currentTime,.37)
+ source.stop(audio.currentTime+1.6);source.onended=()=>gain.disconnect();soundscape=null
+}
+async function loadBed(name){
+ let raw=atob(await resource(name)),bytes=new Uint8Array(raw.length)
+ for(let i=0;i<bytes.length;i++)bytes[i]=raw.charCodeAt(i)
+ let buffer=await audio.decodeAudioData(bytes.buffer)
+ if(lightMode)return
+ fadeBed()
+ let source=audio.createBufferSource(),gain=audio.createGain()
+ source.buffer=buffer;source.loop=true;source.connect(gain);gain.connect(audio.destination)
+ gain.gain.value=0;gain.gain.setTargetAtTime(.52,audio.currentTime,.5)
+ source.start();soundscape={source,gain,name}
+}
+function updateHD(){
+ if(!hasHD||checkHD>time)return
+ checkHD=time+.2
+ let x=C.position.x,z=C.position.z
+ let zone=lightMode?'lite':x>125?(z<80?'port':'airstrip'):x< -100?'fort':z<0?'hills':'village'
+ if(zone!==lastZone){
+  lastZone=zone
+  const extra={port:['iron','concrete','brick'],airstrip:['iron','paint','timber'],fort:['rock','timber','tile'],hills:['siding','rock','roof'],village:['wall','roof','timber']}
+  desired=lightMode?[]:['lane','leaf','shingleMap','soil',...extra[zone]]
+  for(let n of activeHD.keys())if(!desired.includes(n))switchMaps(n,null)
+  if(lightMode)fadeBed()
+ }
+ if(busy||lightMode)return
+ let bed=lightIndex===2?'storm':p.x>150?'coast':'forest'
+ let sound=audio&&soundscape?.name!==bed&&!failedHD.has(bed)
+ let name=sound?bed:desired.find(n=>!activeHD.has(n)&&!failedHD.has(n))
+ if(!name)return
+ busy=true
+ ;(sound?loadBed(name):loadMaterial(name)).catch(e=>{failedHD.add(name);console.warn('HD',name,e)}).finally(()=>busy=false)
+}

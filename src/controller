@@ -1,0 +1,96 @@
+let consoleView=true,radio=null,stickX=0,stickY=0
+fpv.onclick=()=>{consoleView=!consoleView;hud.classList.toggle('handset',airMode&&consoleView);fpv.textContent=consoleView?'FPV  ·  V':'Пульт  ·  V'}
+function buildRadio(){
+ const screen=new T.WebGLRenderTarget(1024,576,{depthBuffer:true}),scene=new T.Scene,cam=new T.OrthographicCamera(-1,1,1,-1,.1,10)
+ cam.position.z=3
+ const shell=new T.Group,device=new T.Group,sticks=[]
+ scene.add(device);device.add(shell)
+ const sky=new T.HemisphereLight(0xebf6ff,0xd4a379,1.56),key=new T.DirectionalLight(0xffe6bf,3.8)
+ key.position.set(-2,4,3);scene.add(sky,key)
+ const bg=new T.Mesh(slab,new T.ShaderMaterial({uniforms:{feed:{value:screen.texture}},vertexShader:'varying vec2 v;void main(){v=uv;gl_Position=vec4(position.xy*2.,.99,1.);}',fragmentShader:`varying vec2 v;uniform sampler2D feed;
+ void main(){vec3 c=vec3(0.);for(int i=0;i<18;i++){float f=float(i);c+=texture2D(feed,v*.78+.11+vec2(cos(f*2.4),sin(f*2.4))*.004*f).rgb;}
+ gl_FragColor=vec4(c*.019+.009,1.);
+ #include <colorspace_fragment>
+ }`}))
+ scene.add(bg)
+ function casing(w,h,r,z,col,depth=.03){
+ const path=new T.Shape(),x=w/2-r,y=h/2-r
+ path.moveTo(-x,-h/2);path.lineTo(x,-h/2);path.quadraticCurveTo(w/2,-h/2,w/2,-y)
+ path.lineTo(w/2,y);path.quadraticCurveTo(w/2,h/2,x,h/2)
+ path.lineTo(-x,h/2);path.quadraticCurveTo(-w/2,h/2,-w/2,y)
+ path.lineTo(-w/2,-y);path.quadraticCurveTo(-w/2,-h/2,-x,-h/2)
+ piece(shell,0,0,z,1,1,1,col,new T.ExtrudeGeometry(path,{depth,bevelSegments:3,bevelSize:.009,bevelThickness:.009}))
+ }
+ casing(1.69,.738,.135,-.145,0x15191e,.08)
+ casing(1.659,.713,.113,-.059,0x42494a)
+ casing(1.218,.74,.042,-.03,0x141619)
+ casing(1.164,.66,.021,.009,0x4c585c,.01)
+ const panel=new T.Mesh(slab,new T.MeshBasicMaterial({map:screen.texture}))
+ panel.position.z=.036;panel.scale.set(1.14,.64125,1);device.add(panel)
+ const circle=(x,y,z,r,h,c)=>piece(shell,x,y,z,r,h,r,c,round,1.571)
+ const dark=0x15191d,green=0x454738
+ for(let j of [-1,1]){
+ const u=j*.719
+ piece(shell,u,.426,-.12,.043,.423,.043,dark,round,0,0,-.19*j)
+ piece(shell,u,.337,-.1,.071,.121,.092,0x282e2e,round)
+ piece(shell,u,.362,-.1,.072,.013,.092,0xa57937,round)
+ piece(shell,j*.818,-.069,-.066,.202,.649,.24,dark,ball)
+ for(let i=0;i<13;i++)piece(shell,j*.833,.121-i*.032,-.004,.061,.012,.082,0x323836,ball)
+ for(let y of [-.283,.279]){
+ circle(j*.645,y,.002,.033,.015,0x161b1f);circle(j*.645,y,.012,.02,.014,0x70797a)
+ piece(shell,j*.645,y,.022,.015,.003,.008,dark,cube,0,0,j*.63)
+ }
+ for(let [w,z,c] of [[.204,.001,0x1e2021],[.188,.013,0x778484],[.177,.023,0x13181c],[.128,.034,0x222728],[.085,.045,0x080a0b]])circle(u,.005,z,w,.012,c)
+ circle(u,.203,.01,.078,.024,dark);circle(u,.203,.032,.065,.022,j<0?0xc88031:0x606966)
+ for(let i=0;i<5;i++)piece(shell,u-.044+.022*i,-.202,.002,.011,.036+.013*i,.016,0x151818)
+ const control=new T.Group,thumb=new T.Group;device.add(control,thumb)
+ piece(control,0,0,.048,.045,.099,.045,steel,round,1.57)
+ piece(control,0,0,.099,.086,.038,.086,black,round,1.57)
+ piece(control,0,0,.12,.064,.014,.064,0x525454,round,1.57)
+ join(control);sticks.push({control,thumb,u})
+ // Glove and folded sleeve behind the handset, fingers curling over its ends.
+ piece(shell,j*.963,-.451,.03,.368,.667,.368,green,ball,0,0,j*.47)
+ for(let k=0;k<6;k++)piece(shell,j*(.891+.018*k),-.276-.034*k,.079,.322,.07,.323,k<2?dark:green,ball,0,0,j*.43)
+ piece(shell,j*.918,-.13,.052,.254,.442,.251,0x3e392e,ball,0,0,j*.16)
+ for(let i=0;i<4;i++){
+ let x=j*(.899-.006*i),y=.159-.096*i
+ piece(shell,x,y,-.008,.245,.119,.23,0x25231e,ball,0,0,-j*.07)
+ piece(shell,x,y,.081,.167,.105,.118,0x504b3a,ball)
+ piece(shell,x-j*.051,y,.119,.067,.079,.05,0x2d302a,ball)
+ }
+ piece(thumb,j*.082,-.071,.153,.142,.294,.155,0x413c30,ball,.16,-.03,j*.718)
+ piece(thumb,j*.034,-.02,.198,.119,.176,.108,0x544e3a,ball,0,0,j*.78)
+ piece(thumb,j*.018,.006,.237,.097,.117,.043,0x262721,ball,0,0,j*.79)
+ for(let i=0;i<4;i++)piece(thumb,j*(.048+i*.011),-.049-.011*i,.225,.114,.008,.021,0x22251f,ball,0,0,j*.71)
+ join(thumb)
+ }
+ join(shell)
+ const label=document.createElement('canvas');label.width=1536;label.height=64
+ const ink=label.getContext('2d')
+ ink.fillStyle='#ced4cf';ink.font='bold 34px monospace';ink.fillText('NC   /   R6',30,46)
+ ink.fillStyle='#68f3cf';ink.fillText('●  LINK',1270,46)
+ let tag=new T.Mesh(slab,new T.MeshBasicMaterial({map:new T.CanvasTexture(label),transparent:true}))
+ tag.scale.set(1.11,.04625,1);tag.position.set(0,.35,.03);device.add(tag)
+ return {cam,screen,scene,device,sticks}
+}
+function display(){
+ if(!airMode||!consoleView)return R.render(S,C)
+ if(!radio)radio=buildRadio()
+ const {cam,screen,scene,device,sticks}=radio
+ const w=lightMode?768:Math.min(1536,Math.ceil(R.domElement.width*.7/16)*16)
+ if(screen.width!==w)screen.setSize(w,w*9/16)
+ let aspect=C.aspect
+ C.aspect=16/9;C.updateProjectionMatrix();R.setRenderTarget(screen);R.render(S,C);R.setRenderTarget(null)
+ C.aspect=aspect;C.updateProjectionMatrix()
+ cam.top=1/aspect;cam.bottom=-cam.top;cam.updateProjectionMatrix()
+ device.scale.setScalar(min(1,2.1/aspect));device.rotation.z=.005*sin(clock*1.93)
+ sticks.forEach(({control,thumb,u},i)=>{
+ let x=i?stickX:mx+(keys.KeyD||0)-(keys.KeyA||0)
+ let y=i?stickY:-mz+(keys.KeyW||0)-(keys.KeyS||0)
+ control.position.set(u,.005,.034)
+ control.rotation.set(-.42*y,.42*x,0)
+ thumb.position.set(u+.042*x,.005+.042*y,.033)
+ })
+ stickX*=.78;stickY*=.78
+ R.render(scene,cam)
+}

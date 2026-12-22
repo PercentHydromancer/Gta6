@@ -5,6 +5,7 @@ function changeView(forced=false){
  if(!live||(!airMode&&charge<12)){if(live)notifyPilot('Зарядите дрон до 12%');return}
  if(!airMode){airYaw=yaw;airPitch=-.58;eye.x=p.x;eye.z=p.z;eye.y=ground(p.x,p.z)+flightHeight;scan=0}
  airMode=!airMode;held=false;ads=false;zoom=0;mx=mz=0
+ hud.classList.toggle('handset',airMode&&consoleView)
  pad.onpointermove=null;dot.style.transform='';aim.classList.remove('on')
  hud.classList.toggle('flying',airMode);map.classList.remove('big')
  if(airMode)notifyPilot('Разведка  •  Автопоиск целей',1.8)
@@ -32,6 +33,17 @@ function buildUAV(friendly){
  box(0,-.076,-.131,.176,.173,.172,steel,ball)
  box(0,-.09,-.213,.114,.064,.114,black,round,1.57)
  box(0,-.09,-.251,.08,.019,.08,0x1e525e,round,1.57)
+ for(let j of [-1,1]){
+ for(let k=0;k<7;k++)box(j*.101,.123,-.134+.031*k,.033,.024,.014,black)
+ box(j*.091,-.084,-.174,.02,.099,.17,shell)
+ box(j*.089,-.079,-.181,.041,.046,.046,black,round,0,0,1.57)
+ for(let k of [-1,1]){
+ box(j*.165,-.242,k*.136,.044,.048,.077,shell)
+ box(j*.29,.029,k*.239,.102,.017,.062,padColor,cube,0,-j*k*.678)
+ box(j*.392,-.044,k*.327,.074,.022,.074,steel,round)}
+ }
+ box(0,-.09,-.265,.069,.014,.069,0x12212c,round,1.57)
+ box(-.009,-.082,-.274,.027,.008,.027,0x97e2fa,round,1.57)
  join(body)
  let rotor=new T.Group(),propellers=[]
  for(let j of [-1,1])for(let k of [-1,1]){
@@ -54,6 +66,7 @@ function buildUAV(friendly){
 }
 function floorForFlight(x,z,alt){
  let h=max(alt,g0(x,z)+3)
+ for(let b of nearBlocks(x,z))if(b.w>1&&inside(x,z,b,.65))h=max(h,b.h+1)
  for(let [a,b] of houses)if(abs(a-x)<6&&abs(b-z)<5.4)h=max(h,g0(a,b)+7.3)
  if(hypot(x-20,z+80)<5.1||hypot(x+40,z+26)<3.8)h=max(h,g0(x,z)+24)
  if(abs(x-road(z)-5)<2.1)h=max(h,g0(x,z)+8.4)
@@ -108,14 +121,14 @@ function renderDrone(d,dt,spin){
 function updateFlight(dt,f,l){
  clock+=dt;noticeLeft-=dt;scan-=dt
  if(airMode){
- let s=dt*10.4/max(1,hypot(f,l))
- eye.x=min(89,max(-89,eye.x+s*(l*cos(airYaw)-f*sin(airYaw))))
- eye.z=min(89,max(-89,eye.z+s*(-f*cos(airYaw)-l*sin(airYaw))))
+ let s=dt*15.3/max(1,hypot(f,l))
+ eye.x=min(limit,max(-limit,eye.x+s*(l*cos(airYaw)-f*sin(airYaw))))
+ eye.z=min(limit,max(-limit,eye.z+s*(-f*cos(airYaw)-l*sin(airYaw))))
  let len=dist(p,eye)
- if(len>65){eye.x=p.x+(eye.x-p.x)*65/len;eye.z=p.z+(eye.z-p.z)*65/len}
+ if(len>154){eye.x=p.x+(eye.x-p.x)*154/len;eye.z=p.z+(eye.z-p.z)*154/len}
  eye.y+=(floorForFlight(eye.x,eye.z,g0(eye.x,eye.z)+flightHeight)-eye.y)*min(1,dt*4)
  eye.y=max(eye.y,floorForFlight(eye.x,eye.z,eye.y))
- charge=max(0,charge-dt*3.1)
+ charge=max(0,charge-dt*2.1)
  if(scan<=0){scan=1.6;tone(1150,670,.09,.032)
  for(let a of units)if(!a.ally&&a.hp>0&&dist(eye,a)<34&&clear(eye,a,eye.y))a.seen=clock+14}
  if(!charge)changeView(true)
@@ -131,6 +144,7 @@ function updateFlight(dt,f,l){
  let nearest=99;warning=''
  for(let d of swarm){
  if(d.retired)continue
+ if(dist(airMode?eye:p,d)>98&&dist(p,d)>98){d.rig.visible=d.shadow.visible=false;continue}
  if(d.hp<=0){
  d.dy+=dt*13;d.y-=d.dy*dt;d.x+=dt*.73
  if(d.y<=ground(d.x,d.z)+.15)d.retired=true

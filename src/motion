@@ -1,0 +1,120 @@
+const dropped=[],falling=[],downAxis=new V(0,-1,0)
+function dropRifle(a){
+ if(a.rifle)return
+ a.rifle=a.a.children[5];a.rifle.visible=false
+ const box=new T.Group,mesh=a.rifle.clone()
+ mesh.visible=true;mesh.position.set(-.117,-1.43,.57);box.add(mesh)
+ const q=a.a.rotation.y,origin=new V(.117,1.43,-.57).applyAxisAngle(T.Object3D.DEFAULT_UP,q)
+ box.position.set(a.x,ground(a.x,a.z),a.z).add(origin)
+ box.rotation.order='YXZ';box.rotation.y=q
+ S.add(box)
+ const side=rand()<.5?1:-1
+ dropped.push({box,v:new V(side*1.14,1.31,-.86).applyAxisAngle(T.Object3D.DEFAULT_UP,q),side,at:clock,bounces:0})
+}
+function startFall(a,dx,dz){
+ const o=a.a
+ o.position.set(a.x,ground(a.x,a.z)+(a.kneelAt==null?0:-.398),a.z)
+ o.updateMatrixWorld(true)
+ const nodes=[],links=[],parts=[],kick=new V(dx,.04,dz).normalize().multiplyScalar(1.4+rand()*.78)
+ function node(pos,r,push){
+  nodes.push({pos,old:pos.clone().addScaledVector(kick,-push/90).add(new V(rand()-.5,rand()-.5,rand()-.5).multiplyScalar(.008)),r})
+  return nodes.length-1
+ }
+ function bind(i,j){links.push([i,j,nodes[i].pos.distanceTo(nodes[j].pos)])}
+ const hip=node(o.localToWorld(new V(0,.953,0)),.175,.28),neck=node(o.localToWorld(new V(0,1.46,-.033)),.254,1.1)
+ bind(hip,neck)
+ let right=new V(1,0,0).applyQuaternion(o.quaternion)
+ for(let j=1;j<=4;j++){
+  const upper=o.children[j],lower=upper.children[1],arm=j>2
+  let base=node(upper.getWorldPosition(new V),arm?.151:.138,arm?1:.27)
+  let mid=node(lower.getWorldPosition(new V),.105,arm?.65:.08)
+  let tip=node(lower.localToWorld(new V(0,arm?-.352:-.417,0)),arm?.064:.115,arm?.91:.02)
+  bind(base,mid);bind(mid,tip);bind(base,hip);bind(base,neck)
+  parts.push({base,mid,tip,upper,lower})
+ }
+ for(let [i,j] of [[2,5],[8,11],[2,11],[5,8],[2,8],[5,11]])bind(i,j)
+ const head=node(o.localToWorld(new V(0,1.71,-.112)),.177,1.22)
+ for(let j of [hip,neck,8,11])bind(head,j)
+ const torso=o.children[0];torso.children[0].position.y=-.953
+ o.position.set(0,0,0);o.rotation.set(0,0,0)
+ falling.push({a,nodes,links,parts,torso,right,at:clock,remainder:0})
+}
+function integrateFall(body,dt){
+ let {nodes,links,parts,torso,right,a}=body
+ const tmp=new V
+ body.remainder+=dt
+ while(body.remainder>=1/90){
+ body.remainder-=1/90
+ for(let {pos,old} of nodes){
+ tmp.subVectors(pos,old).multiplyScalar(.995);old.copy(pos);pos.add(tmp);pos.y-=9.81/8100
+ if(nearBlocks(pos.x,pos.z).some(b=>b.h>pos.y&&inside(pos.x,pos.z,b,.05))){pos.x=old.x;pos.z=old.z}
+ }
+ for(let iter=0;iter<8;iter++){
+ for(let [i,j,l] of links){
+ let u=nodes[i].pos,v=nodes[j].pos
+ tmp.subVectors(v,u)
+ tmp.multiplyScalar(.5*(1-l/max(.0001,tmp.length())))
+ u.add(tmp);v.sub(tmp)
+ }
+ for(let n of nodes){
+ let {old,pos,r}=n
+ if(!(iter%4))n.floor=ground(pos.x,pos.z)+r
+ if(pos.y<n.floor){
+ pos.y=n.floor
+ if(iter===7){old.x+=(pos.x-old.x)*.42;old.z+=(pos.z-old.z)*.42;old.y=pos.y-.08*max(0,old.y-pos.y)}
+ }}
+ }}
+ let at=i=>nodes[i].pos
+ let up=tmp.subVectors(at(1),at(0)).normalize()
+ right.subVectors(at(11),at(8)).normalize()
+ let back=new V().crossVectors(right,up).normalize()
+ right.crossVectors(up,back)
+ torso.position.copy(at(0));torso.quaternion.setFromRotationMatrix(new T.Matrix4().makeBasis(right,up,back))
+ for(let {base,mid,tip,upper,lower} of parts){
+  upper.position.copy(at(base))
+  upper.quaternion.setFromUnitVectors(downAxis,tmp.subVectors(at(mid),at(base)).normalize())
+  lower.quaternion.setFromUnitVectors(downAxis,tmp.subVectors(at(tip),at(mid)).normalize().applyQuaternion(upper.quaternion.clone().invert()))
+ }
+ a.shade.position.copy(at(0));a.shade.position.y=ground(at(0).x,at(0).z)+.035
+ a.shade.scale.set(2.4,2.7,1)
+}
+function updateMotion(dt){
+ for(let i=falling.length-1;i>=0;i--){
+ let b=falling[i];integrateFall(b,dt)
+ if(clock-b.at>3.1)falling.splice(i,1)
+ }
+ for(let i=dropped.length-1;i>=0;i--){
+ let drop=dropped[i],{box,v,side}=drop,b=box.position
+ v.y-=9.81*dt;b.addScaledVector(v,dt)
+ box.rotation.y+=side*dt*(drop.bounces?.56:2.4)
+ box.rotation.z=side*1.57*sm((clock-drop.at)*1.8)
+ let y=ground(b.x,b.z)+.058
+ if(b.y<y){
+ b.y=y;v.y*=-.23;v.x*=.57;v.z*=.57
+ if(!drop.bounces&&dist(p,b)<9){noise(.045,.065);tone(730,170,.061,.035)}
+ if(++drop.bounces>=3){
+ let q=box.rotation.y
+ box.rotation.x=Math.atan(ground(b.x-.5*sin(q),b.z-.5*cos(q))-ground(b.x+.5*sin(q),b.z+.5*cos(q)))
+ dropped.splice(i,1)
+ }}
+ }
+}
+function animateBody(a,h,d){
+ if(!a.state)return false
+ if(a.state==='down'){a.tag.visible=a.beam.visible=false;return true}
+ const o=a.a,t=clock-a.kneelAt,k=sm((t-.18)/.78),lift=sm(t/.55),bend=sin(k*Math.PI)
+ o.position.set(a.x,h-.399*k-.064*bend,a.z)
+ o.children[0].rotation.x=-.096*k-.13*bend+.016*sin(clock*2.4)
+ for(let i=0;i<2;i++){
+  const j=i*2-1,leg=o.children[i+1],arm=o.children[i+3]
+  let f=sm((t-.12-i*.2)/.67)
+  leg.rotation.set(.15+.65*bend*(i?.33:1)-.027*k,0,j*.102*k)
+  leg.children[1].rotation.x=-.19-1.48*f
+  arm.rotation.set(.85*(1-lift)-.24*lift,0,j*(.07+lift*1.08),'ZXY')
+  arm.children[1].rotation.set(1.43*(1-lift),0,(i?-.43:1.09)*(1-lift)+j*lift*(1.79+.046*sin(t*4)))
+ }
+ a.tag.visible=a.state==='yield'&&d<35
+ a.tag.position.set(a.x,h+2.15-.42*k,a.z);a.tag.scale.setScalar(1.38)
+ a.shade.position.set(a.x,h+.042,a.z)
+ return true
+}

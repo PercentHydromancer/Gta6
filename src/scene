@@ -38,34 +38,54 @@ const tiles=[];let groups={},blocks=[],houses=[],fires=[],round=new T.CylinderGe
 let siding=texture('@weathered_plank_siding@',1.8,2.4),roofTex=texture('@roof_slates_02@',2,3),shingle=texture('@clay_roof_tiles@',2.4,3.1)
 for(let t of [roofTex,shingle]){t.rotation=Math.PI/2;t.center.set(.5,.5)}
 let mats={siding:new T.MeshLambertMaterial({map:siding,emissive:0x381009}),roof:new T.MeshLambertMaterial({map:roofTex}),tile:new T.MeshLambertMaterial({map:shingle}),plain:new T.MeshLambertMaterial(),timber:new T.MeshLambertMaterial({map:wood}),wall:new T.MeshLambertMaterial({map:stone}),rock:new T.MeshLambertMaterial({map:rock}),pine:new T.MeshBasicMaterial({map:pine,side:T.DoubleSide,alphaTest:.42}),lit:new T.MeshBasicMaterial()}
+for(let [n,m] of Object.entries({iron:stone,paint:wood,brick:stone,concrete:stone}))mats[n]=new T.MeshLambertMaterial({map:m})
 let trans=new T.Object3D
 function put(x,y,z,w,h,d,color,geo=cube,mat='plain',rz=0,ry=0,rx=0){
 trans.position.set(x,y,z);trans.rotation.set(rx,ry,rz,'YXZ');trans.scale.set(w,h,d);trans.updateMatrix()
-let key=geo.uuid+mat+((geo===blade||geo===slab||geo===ball||geo===round||geo===boulder)?Math.floor(x/42)+'/'+Math.floor(z/42):'');(groups[key]??={geo,mat,list:[]}).list.push([trans.matrix.clone(),new T.Color(color)])}
+let cell=geo===ball?32:geo===blade||mat==='tuft'?46:104;let key=geo.uuid+mat+':'+Math.floor(x/cell)+'/'+Math.floor(z/cell);(groups[key]??={geo,mat,list:[]}).list.push([trans.matrix.clone(),new T.Color(color)])}
 __RUINS__
+//DISTRICTS
 const trenches=[[14,57,11],[-16,64,10],[-5,-46,10],[-17,2,12],[22,49,12],[48,-51,14],[-52,-51,12]]
-function road(z){return 4.7*sin((z-65)*.049)+3.7*sin((z-65)*.026)}
+for(let [x,z] of settlements){
+ for(let j of [-1,1]){
+ let a=x+j*13,b=z+(j===1?10:-9)
+ if(max(abs(a),abs(b))<301&&allRoads(a,b)>4&&!trenches.some(([u,v,n])=>abs(u-a)<5&&abs(v-b)<n+12))trenches.push([a,b,11])
+ }}
+ function road(z){return 4.7*sin((z-65)*.049)+3.7*sin((z-65)*.026)}
 function sideRoad(x){return -27-3*sin(.07*x)}
 
 function g0(x,z){return 1.6*sin(z*.049)+1.2*sin(x*.047)+.41*sin(x*.118+z*.064)+4*sm((z-43)/29)+4.8*sm((-x-13)/26)*sm((16-z)/27)+sm((abs(x)-58)/28)*4*sin(z*.1+x*.04)}
-function ground(x,z){for(let [u,v] of flats)if(abs(u-x)<5.4&&abs(v-z)<4.4)return g0(x,z)+(g0(u,v)+.2-g0(x,z))*sm(min(5.4-abs(x-u),4.4-abs(z-v)))
-let y=g0(x,z)+.11*sm((4-min(abs(x-road(z)),abs(z-sideRoad(x))))/3.3);for(let [a,b,n] of trenches)if(abs(x-a)<2.1&&abs(z-b)<n)y-=1.4*sm((2.1-abs(x-a))/.9)*sm((n-abs(z-b))/4)
-return y}
-let ao=document.createElement('canvas');ao.width=ao.height=2048;let pen=ao.getContext('2d');pen.fillStyle='white';pen.fillRect(0,0,2048,2048);pen.setTransform(8,0,0,8,1024,1024)
+let sites=[[-18,47],[9,39],[-19,31],[10,16],[-25,12],[12,-8],[-29,-8],[-46,-16],[-55,-38],[-31,-41],[25,-42],[33,-15],[47,11],[43,35],[-44,54],[20,-60],[-14,-61],[63,-63],[-61,15],[46,68],[63,41],[-53,73],[64,-14],[-68,-65]]
+plotDistricts()
+// Index terrain modifiers in the same 12 m cells as movement obstacles.
+const grades=new Map
+function grade(x,z,w,d,depth){
+ for(let i=Math.floor((x-w)/12);i<=Math.floor((x+w)/12);i++)
+ for(let j=Math.floor((z-d)/12);j<=Math.floor((z+d)/12);j++){
+ let k=i+128*j;if(!grades.has(k))grades.set(k,[])
+ grades.get(k).push({x,z,w,d,depth,y:g0(x,z)+.2})
+ }}
+for(let [x,z] of sites)grade(x,z,5.75,4.76,0)
+for(let [x,z,n] of trenches)grade(x,z,2.1,n,1.4)
+function ground(x,z){
+ let y=g0(x,z)+.11*sm((4-min(abs(x-road(z)),abs(z-sideRoad(x))))/3.3)
+ if(x>200&&x<240)y+=(4.15-y)*sm(min(18-abs(x-220),72-abs(z-155))/8)
+ const items=grades.get(cellID(x,z))
+ if(items)for(let q of items){
+ let u=q.w-abs(q.x-x),v=q.d-abs(q.z-z)
+ if(u>0&&v>0){
+ if(q.depth)y-=q.depth*sm(u/.9)*sm(v/4)
+ else y+=(q.y-y)*sm(min(u,v)/1.2)
+ }}
+ return y}
+let ao=document.createElement('canvas');ao.width=ao.height=2048;let pen=ao.getContext('2d');pen.fillStyle='white';pen.fillRect(0,0,2048,2048);pen.setTransform(2048/768,0,0,2048/768,1024,1024)
 function shade(x,z,w,d,a=.58){pen.save();pen.translate(x,z);pen.scale(w,d);let g=pen.createRadialGradient(0,0,0,0,0,1);g.addColorStop(0,'rgba(0,0,0,'+a+')');g.addColorStop(1,'#0000');pen.fillStyle=g;pen.fillRect(-1,-1,2,2);pen.restore()}
 function shadow(x,z,w,d,h){shade(x,z,w*.94,d,.97);pen.fillStyle='#141e3015';pen.beginPath();pen.moveTo(x-w/2,z-d/2);pen.lineTo(x+w/2,z-d/2);pen.lineTo(x+w/2,z+d/2);pen.lineTo(x+w/2-h*.96,z+d/2+h*1.35);pen.lineTo(x-w/2-h*.96,z+d/2+h*1.35);pen.lineTo(x-w/2-h*.96,z-d/2+h*1.35);pen.fill()}
-let blade=new T.ConeGeometry(.5,1,3,1,true);let mesh=new T.PlaneGeometry(256,256,256,256);mesh.rotateX(-Math.PI/2)
-let pos=mesh.attributes.position,cols=[]
-for(let i=0;i<pos.count;i++){
-let x=pos.getX(i),z=pos.getZ(i),u=abs(x-road(z)),v=abs(z+27+3*sin(.07*x)),edge=min(u,v*.99)
-pos.setY(i,ground(x,z))
-let r=rr()*.38;cols.push(sm((3.45+r-edge)*2),sm((5+r-edge)*.74),.82+.13*sin(x*.42)*sin(z*.69)+.05*rr())}
-mesh.setAttribute('color',new T.Float32BufferAttribute(cols,3));mesh.computeVertexNormals()
-let shadowMap=new T.CanvasTexture(ao)
+let blade=new T.ConeGeometry(.5,1,3,1,true);let shadowMap=new T.CanvasTexture(ao)
 //TERRAIN
 let ridge=[]
 for(let j=0;j<2;j++){
-let m=new T.CylinderGeometry(171+j*22,130+j*24,1,640,18,true),v=m.attributes.position,c=[]
+let m=new T.CylinderGeometry(280+j*34,219+j*29,1,640,18,true),v=m.attributes.position,c=[]
 for(let i=0;i<v.count;i++){
 let a=Math.atan2(v.getX(i),v.getZ(i)),f=v.getY(i)+.5
 let h=28+7*sin(a*8+j*4)+7*cos(13*a+j)+3*cos(31*a+j)+2*sin(72*a)+1.4*cos(117*a)+j*12
@@ -73,7 +93,7 @@ v.setY(i,h*f-12+rr()*3.4)
 let b=.77+.14*sin(16*a)+rr()*.09;c.push(b,b,b)}
 m.setAttribute('color',new T.Float32BufferAttribute(c,3));m.computeVertexNormals()
 let mt=new T.MeshBasicMaterial({side:T.BackSide,color:j?0xb6cbd6:0x6d8d9f,vertexColors:true,fog:false})
-ridge.push(mt);S.add(new T.Mesh(m,mt))}
+let r=new T.Mesh(m,mt);ridge.push(mt);S.add(r);mt.userData.mesh=r}
 
 for(let [x,z,n] of trenches){
 for(let j of [-1,1]){blocks.push({x:x+j*1.58,z,w:.4,d:n*2,h:g0(x,z)+.45})
@@ -126,17 +146,17 @@ for(let i=0;i<14;i++)put(x,y+3.62+i*.128,z,9-i*.65,.142,6.95,col,cube,'wall')
 put(x,y+3.14,z+3.3,2.3,1.08,.32,col,cube,'wall');put(x+2.5,y+5.05,z-1,.8,2.75,.9,0x88594b,cube,'wall')
 put(x+2.5,y+6.45,z-1,.95,.18,1,0x393536)
 for(let k=0;k<4;k++)put(x,y-.09-k*.12,z+3.68+k*.34,2.5,.19,.46,0x968673,cube,'wall')}
-let sites=[[-18,47],[9,39],[-19,31],[10,16],[-25,12],[12,-8],[-29,-8],[-46,-16],[-55,-38],[-31,-41],[25,-42],[33,-15],[47,11],[43,35],[-44,54],[20,-60],[-14,-61],[63,-63],[-61,15],[46,68],[63,41],[-53,73],[64,-14],[-68,-65]]
 sites.forEach(([x,z],i)=>{let id=flats.findIndex(([u,v])=>x===u&&z===v)
 if(id===-1)building(x,z,i);else apartment(x,z,id)})
 function near(x,z){return houses.some(([a,b])=>abs(a-x)<5.4&&abs(b-z)<5.5)||trenches.some(([a,b,n])=>abs(x-a)<2.5&&abs(z-b)<n+1)}
-for(let i=0;i<1050;i++){
-let x=rr()*230-115,z=rr()*230-115;if(abs(x-road(z))<6||abs(z+27)<7||near(x,z)||abs(x)<26&&rr()<.78)continue
+buildDistricts()
+for(let i=0;i<6500;i++){
+let x=rr()*756-378,z=rr()*756-378;if(allRoads(x,z)<6||near(x,z)||abs(x)<26&&rr()<.78)continue
 let h=6.7+rr()*16,y=ground(x,z),a=rr()*3
 for(let j=0;j<2;j++)put(x,y+h/2-.2,z,h*.52,h,1,rr()<.5?0xf0ffeb:0xc2eed8,slab,'pine',0,a+j*1.57)
 put(x,y+h*.21,z,.28,h*.45,.28,0x6d5b45,round,'timber');shade(x,z,3,3);shade(x-h*.36,z+h*.5,4,7,.38)
-if(abs(x)<90&&abs(z)<90)blocks.push({x,z,w:.34,d:.34,h:y+6})}
-for(let i=0;i<13500;i++){let x=rr()*190-95,z=rr()*190-95;if(abs(x-road(z))<3.8||abs(z+27+3*sin(.07*x))<4||near(x,z))continue
+if(abs(x)<limit&&abs(z)<limit)blocks.push({x,z,w:.34,d:.34,h:y+6})}
+for(let i=0;i<19000;i++){let span=i<6700?190:660,x=(rr()-.5)*span,z=(rr()-.5)*span;if(allRoads(x,z)<3.8||near(x,z))continue
 let y=ground(x,z),h=.14+rr()*.4
 if(i%21===0){put(x,y,z,h*1.8,h,h*1.4,0x999582,boulder,'rock',.2,rr()*4);shade(x,z,h*1.25,h)}
 else for(let j=0;j<3;j++)put(x+.11*j,y+h*.3,z,.054,h,.058,rr()<.5?0x9fa953:0x52632d,blade,'plain',rr()*1.1-.55,rr()*3)}
@@ -168,9 +188,11 @@ put(20,ly+9,-80,6.6,18,6.6,0xffeee2,new T.CylinderGeometry(.37,.5,1,32),'wall')
 put(20,ly+13,-80,5.7,3.6,5.7,0xb53523,round);put(20,ly+18,-80,6,.45,6,0x2d3536,round)
 put(20,ly+19,-80,4,2,4,0xffdf8b,round,'lit');put(20,ly+21,-80,5.2,2.15,5.2,0xa63321,cone);halo(20,ly+19,-78,9,0xffce81)
 blocks.push({x:20,z:-80,w:6,d:6,h:ly+20})
-let goals=[{x:0,z:30,name:'ПОСЁЛОК'},{x:-38,z:-26,name:'РАДИОУЗЕЛ'},{x:19,z:-74,name:'МАЯК'}]
+let goals=sectors.map(([x,z,name])=>({x,z,name}))
 const flags=[]
 for(let {x,z} of goals){
+ for(let i=blocks.length-1;i>=0;i--)if(inside(x,z,blocks[i],1.1)&&blocks[i].w<1)blocks.splice(i,1)
+
 let y=ground(x,z);put(x,y+2.5,z,.07,5,.07,0x323336,round)
 let geo=new T.PlaneGeometry(1.86,1.06,14,1),flag=new T.Mesh(geo,new T.MeshLambertMaterial({color:0xffac20,emissive:0x934609,side:T.DoubleSide}))
 flag.position.set(x+.93,y+4.4,z);flags.push(flag);S.add(flag)}
@@ -179,7 +201,7 @@ let a=new T.InstancedMesh(geo,mats[mat],list.length);list.forEach(([m,c],i)=>{a.
 a.castShadow=geo!==blade&&mat!=='lit'&&mat!=='tuft'
 a.receiveShadow=mat!=='lit'&&mat!=='pine'
 S.add(a)
-if(mat==='tuft'||geo===blade||geo===ball||geo===boulder){a.computeBoundingSphere();tiles.push([a,geo===blade||mat==='tuft'?22:50])}}
+a.computeBoundingSphere();tiles.push([a,geo===blade||mat==='tuft'?22:mat==='pine'?175:geo===ball?58:123])}
 groups=null
 let units=[],p={x:0,z:65,hp:100},dist=(a,b)=>hypot(a.x-b.x,a.z-b.z)
 const fabric=0x5c6048,armor=0x464936,strap=0x303123,black=0x1c1e1d,steel=0x3a4042
@@ -236,10 +258,17 @@ piece(top,j*.24,1.04,.015,.117,.18,.18,strap)
 let l=new T.Group;l.position.set(j*.124,.953,0);root.add(l);legs.push(l)
 piece(l,0,-.176,0,.235,.593,.274,cloth,ball,-.08)
 piece(l,j*.086,-.24,.02,.1,.189,.19,vest)
-piece(l,0,-.604,.01,.191,.51,.21,cloth,ball,.12)
-piece(l,0,-.455,-.089,.168,.196,.1,strap,ball)
-piece(l,0,-.822,0,.185,.215,.218,black,ball)
-piece(l,0,-.882,-.052,.196,.129,.34,black,ball);join(l)}
+piece(l,0,-.425,-.06,.181,.196,.146,strap,ball)
+piece(l,0,-.437,-.116,.153,.144,.062,black,ball)
+piece(l,j*.085,-.25,.02,.111,.046,.2,strap)
+join(l)
+const calf=new T.Group;calf.position.y=-.44;l.add(calf)
+piece(calf,0,-.16,.005,.196,.49,.213,cloth,ball,.06)
+piece(calf,0,-.35,0,.187,.217,.221,black,ball)
+piece(calf,0,-.426,-.056,.194,.13,.335,black,ball)
+piece(calf,0,-.484,-.047,.182,.047,.31,0x151615)
+for(let k=0;k<4;k++)piece(calf,0,-.324-k*.024,-.103-k*.007,.115,.011,.018,0x544d3b)
+join(calf)}
 for(let i=0;i<5;i++)piece(top,0,1.2+i*.045,.343,.285,.022,.02,0x665e44)
 piece(top,0,1.438,.336,.126,.068,.018,0x312f26)
 piece(top,0,1.446,.347,.094,.028,.005,patch)
@@ -247,18 +276,41 @@ piece(top,.21,1.351,.22,.068,.169,.103,black)
 piece(top,.175,1.5,.19,.014,.61,.014,black)
 for(let j of [-1,1]){
  let arm=new T.Group;arm.position.set(j*.247,1.449,-.064);root.add(arm)
- piece(arm,j*.028,-.138,-.074,.167,.365,.19,cloth,ball,.58)
- piece(arm,j*.027,-.13,-.062,.179,.088,.202,patch,ball,.58)
- piece(arm,j*.015,-.204,-.266,.145,.45,.149,cloth,ball,-1.03)
- piece(arm,-j*.056,-.069,-.406,.148,.166,.167,black,ball)
+ piece(arm,j*.012,-.148,0,.184,.396,.193,cloth,ball)
+ piece(arm,j*.009,-.116,0,.188,.087,.198,patch,ball)
+ piece(arm,0,-.281,.016,.155,.14,.181,strap,ball)
  join(arm)
+ const elbow=new T.Group
+ arm.add(elbow);elbow.position.y=-.306
+ piece(elbow,0,-.116,0,.166,.318,.168,cloth,ball)
+ piece(elbow,0,-.211,0,.15,.062,.157,strap,round)
+ piece(elbow,0,-.298,0,.13,.169,.145,black,ball)
+ for(let k=0;k<4;k++)piece(elbow,0,-.367,-.046+k*.031,.096,.073,.035,0x383728,ball)
+ piece(elbow,-j*.053,-.307,-.045,.061,.099,.056,strap,ball)
+ join(elbow)
+ arm.rotation.set(.85,0,j*.06)
+ elbow.rotation.set(1.43,0,j<0?1.09:-.43)
 }
 let rifle=new T.Group;root.add(rifle)
 piece(rifle,.117,1.434,-.526,.091,.121,.81,black)
 piece(rifle,.117,1.467,-.997,.042,.041,.33,steel)
 piece(rifle,.117,1.305,-.487,.067,.2,.11,black)
 piece(rifle,.117,1.53,-.42,.09,.092,.146,steel)
+for(let k=0;k<7;k++)piece(rifle,.117,1.486,-.68-.033*k,.1,.036,.018,steel)
+piece(rifle,.117,1.38,-.202,.113,.142,.248,strap,cube,.16)
+piece(rifle,.117,1.324,-.331,.069,.154,.081,steel,cube,.22)
+piece(rifle,.117,1.506,-1.03,.024,.104,.026,black)
+piece(rifle,.117,1.466,-1.154,.064,.115,.064,black,round,1.57)
 join(rifle)
+for(let j of [-1,1]){
+ cap(j*.076,1.637,-.282,.119,.077,.055,0x26373e)
+ cap(j*.068,1.654,-.309,.065,.01,.004,0x9cadad)
+ piece(top,j*.2,1.416,-.227,.061,.23,.041,strap,cube,-.18,0,j*.14)
+ for(let k=0;k<3;k++)piece(top,j*.118,1.3+.033*k,-.243,.146,.016,.023,cloth)
+ cap(j*.122,1.715,-.251,.065,.038,.06,black)
+}
+piece(top,0,1.5,-.233,.134,.043,.037,black)
+cap(0,.958,0,.442,.206,.32,strap)
 join(top);return {root,legs,top}}
 //GEAR
 let models=[soldier(false),soldier(true)]
@@ -268,7 +320,15 @@ let shade=new T.Mesh(slab,new T.MeshBasicMaterial({color:0x080704,map:glow,trans
 let beam=halo(x,1,z,1.15,0xffac4a);beam.visible=false
 S.add(a,tag,shade);units.push({x,z,ally,a,tag,shade,beam,zone,hp:ally?210:100,cd:rand()+1,base:x,step:0,willYield:units.length%2===0})}
 unit(-3.95,59.4,true);unit(-.13,56.55,true)
-;[[[-3,38],[3,32],[-8,25],[3,21]],[[-25,-25],[-37,-17],[-41,-28],[-32,-35],[-47,-32]],[[10,-66],[24,-66],[14,-76],[28,-75],[21,-85]]].forEach((list,i)=>list.forEach(([x,z])=>unit(x,z,false,i)))
+function patrolSpawn(x,z,id){
+ for(let k=0;k<130;k++){
+ let a=x+sin(k*2.4)*k*.09,b=z+cos(k*2.4)*k*.09
+ if(!blocks.some(o=>inside(a,b,o,.46))&&!units.some(o=>hypot(a-o.x,b-o.z)<1.5)){unit(a,b,false,id);return}
+ }}
+goals.forEach(({x,z},i)=>{
+ let coords=i===0?[[-3,8],[3,2],[-8,-5],[3,-9]]:[[-6,7],[6,1],[-4,-3],[0,-9],[11,-8]]
+ for(let [u,v] of coords)patrolSpawn(x+u,z+v,i)
+})
 const gun=new T.Group;C.add(gun)
 let weapon=0,mag=[30,12,Infinity],capacity=[30,12],timer=0,cd=0,flash=0,hit=0,hurt=0,med=3,live=false,yaw=.235,pitch=-.068,time=0,held=false,keys={},mx=0,mz=0,audio
 function equip(i){
@@ -330,7 +390,7 @@ let firePoints=new T.Points(flameGeo,new T.PointsMaterial({map:glow,color:0xff71
 function weather(dt){
 for(let i=0;i<flags.length;i++){
  let flag=flags[i],attr=flag.geometry.attributes.position
- if(i<stage){flag.material.color.setHex(0x2cdcd3);flag.material.emissive.setHex(0x09636a)}
+ flag.visible=i===stage||i<stage;if(i<stage){flag.material.color.setHex(0x2cdcd3);flag.material.emissive.setHex(0x09636a)}
  for(let j=0;j<attr.count;j++){
  let f=(j%15)/14
  attr.setZ(j,f*.244*sin(9*f-time*5.2+i))
@@ -344,16 +404,24 @@ for(let i=0;i<rain.length;i+=6){rain[i+1]=(rain[i+1]+17-19*dt)%17;rain[i+3]=rain
 rg.attributes.position.needsUpdate=true
 let k=0
 for(let {x,y,z,a,smoke} of fires){
-smoke.forEach((b,j)=>{let f=(j*.1+time*.14)%1;b.position.set(x+f*f*4+sin(time+j)*.26,y+1+f*7,z+sin(j)*.25);b.scale.setScalar(1.7+f*4);b.material.opacity=.35*(1-f)});a.material.opacity=.52+rand()*.36
+a.visible=hypot(C.position.x-x,C.position.z-z)<95
+if(!a.visible){for(let b of smoke)b.visible=false;continue}
+smoke.forEach((b,j)=>{b.visible=true;let f=(j*.1+time*.14)%1;b.position.set(x+f*f*4+sin(time+j)*.26,y+1+f*7,z+sin(j)*.25);b.scale.setScalar(1.7+f*4);b.material.opacity=.35*(1-f)});a.material.opacity=.52+rand()*.36
 for(let i=0;i<48;i++){let f=(i*.373+time*(.8+.25*sin(i)))%1
 particles[k++]=x+sin(i*25)*.41*(1-f)+f*f*.43;particles[k++]=y+f*f*(1.3+.64*cos(i));particles[k++]=z+cos(i*9)*.44}}
-flameGeo.attributes.position.needsUpdate=true}
+flameGeo.setDrawRange(0,k/3);flameGeo.attributes.position.needsUpdate=true}
 function inside(x,z,b,r){return abs(x-b.x)<b.w/2+r&&abs(z-b.z)<b.d/2+r}
-function move(a,x,z){if(abs(a.x+x)<90&&!blocks.some(b=>inside(a.x+x,a.z,b,.2)))a.x+=x;if(abs(a.z+z)<90&&!blocks.some(b=>inside(a.x,a.z+z,b,.2)))a.z+=z}
+const obstacleGrid=new Map
+function cellID(x,z){return Math.floor(x/12)+128*Math.floor(z/12)}
+for(let o of blocks)for(let i=Math.floor((o.x-o.w*.5-1)/12);i<=Math.floor((o.x+o.w*.5+1)/12);i++)for(let j=Math.floor((o.z-o.d*.5-1)/12);j<=Math.floor((o.z+o.d*.5+1)/12);j++){let k=i+128*j;if(!obstacleGrid.has(k))obstacleGrid.set(k,[]);obstacleGrid.get(k).push(o)}
+function nearBlocks(x,z){return obstacleGrid.get(cellID(x,z))||[]}
+function move(a,x,z){let blocks=nearBlocks(a.x+x,a.z+z);if(abs(a.x+x)<limit&&!blocks.some(b=>inside(a.x+x,a.z,b,.2)))a.x+=x;if(abs(a.z+z)<limit&&!blocks.some(b=>inside(a.x,a.z+z,b,.2)))a.z+=z}
 function clear(a,b,fromY=ground(a.x,a.z)+1.55,toY=ground(b.x,b.z)+1.24){
 let dx=b.x-a.x,dz=b.z-a.z,y=fromY,h=toY
-for(let o of blocks){
-if(o.h<min(y,h)||abs(o.x-a.x)>abs(dx)+5||abs(o.z-a.z)>abs(dz)+5)continue
+for(let i=Math.floor(min(a.x,b.x)/12);i<=Math.floor(max(a.x,b.x)/12);i++)
+for(let j=Math.floor(min(a.z,b.z)/12);j<=Math.floor(max(a.z,b.z)/12);j++)
+for(let o of obstacleGrid.get(i+128*j)||[]){
+if(o.h<min(y,h))continue
 let u=(o.x-o.w*.5-a.x)/(dx||1e-8),v=(o.x+o.w*.5-a.x)/(dx||1e-8),w=(o.z-o.d*.5-a.z)/(dz||1e-8),r=(o.z+o.d*.5-a.z)/(dz||1e-8),t=max(0,min(u,v),min(w,r))
 if(t<=min(1,max(u,v),max(w,r))&&y+(h-y)*t<o.h)return false}
 for(let t=.05;t<1;t+=.05){

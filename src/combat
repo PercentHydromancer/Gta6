@@ -2,7 +2,7 @@ let prisoners=0,candidate=null,woundParticles=[],stains=[]
 const dropsGeo=new T.BufferGeometry,spots=new Float32Array(600)
 spots.fill(-500)
 dropsGeo.setAttribute('position',new T.BufferAttribute(spots,3))
-let spray=new T.Points(dropsGeo,new T.PointsMaterial({color:0x9e090e,size:.066,transparent:true,opacity:.91}))
+let spray=new T.Points(dropsGeo,new T.PointsMaterial({color:0x9e090e,map:glow,alphaTest:.08,size:.084,transparent:true,opacity:.91}))
 spray.frustumCulled=false;S.add(spray)
 const clothBlood=document.createElement('canvas')
 clothBlood.width=clothBlood.height=256
@@ -24,6 +24,7 @@ function bleed(a,fatal){
  S.add(m);stains.push(m)
 }
 function updateFX(dt){
+ updateMotion(dt);particlesTick(dt)
  let k=0
  for(let b of woundParticles){
  b.vy-=10*dt;b.x+=b.vx*dt;b.z+=b.vz*dt;b.y+=dt*b.vy
@@ -35,12 +36,7 @@ function updateFX(dt){
 }
 function yieldEnemy(a){
  a.state='yield';a.target=null;a.burst=0;a.tag.material.color.setHex(0xfaffff)
- a.rifle=a.a.children[5]
- a.rifle.visible=false
- const fallen=a.rifle.clone()
- fallen.visible=true;fallen.position.set(a.x+.42,ground(a.x+.42,a.z)+.09,a.z+.44)
- fallen.rotation.set(0,rand()*2,1.57);fallen.translateY(-1.414)
- S.add(fallen)
+ a.kneelAt=clock;a.a.rotation.y=Math.atan2(a.x-p.x,a.z-p.z);dropRifle(a)
  notifyPilot('Противник сдался. Подойди ближе.',2.1)
 }
 function hurtUnit(a,amount,source){
@@ -50,8 +46,7 @@ function hurtUnit(a,amount,source){
  if(a.hp===0){
  a.state='down';a.at=clock;a.burst=0
  const dx=a.x-source.x,dz=a.z-source.z
- a.fall=Math.atan2(dx,dz);a.side=rand()-.5
- a.a.rotation.order='YXZ'
+ dropRifle(a);startFall(a,dx,dz)
  }else if(!a.ally&&!a.state&&a.hp<=25&&a.willYield)yieldEnemy(a)
 }
 function ask(){
@@ -73,26 +68,6 @@ function interaction(){
  take.hidden=!candidate
  if(candidate)take.textContent=candidate.state?(dist(p,candidate)<3.2?'F  ·  Взять в плен':'Подойти   '+Math.ceil(dist(p,candidate))+' м'):'F  ·  Сдаться!'
  captives.textContent='ПЛЕННЫХ '+prisoners
-}
-function animateBody(a,h,d){
- const o=a.a,left=o.children[3],right=o.children[4]
- if(a.state==='down'){
- const t=clock-a.at,f=cl(t/.66),r=min(1,f*f*1.35),bounce=max(0,sin((t-.58)*19))*Math.exp(-max(0,t-.58)*9)*.064
- a.tag.visible=false;a.beam.visible=false
- o.rotation.set(-r*1.55+bounce,a.fall,a.side*r*.23,'YXZ')
- o.position.set(a.x,h+.22*r+bounce,a.z)
- o.children[1].rotation.x=.29*r;o.children[2].rotation.x=-.14*r
- left.rotation.set(0,0,-1.24*r);right.rotation.set(0,0,1.09*r)
- a.shade.position.set(a.x,h+.025,a.z+.67);return true}
- if(a.state){
- a.tag.visible=a.state==='yield'&&d<35
- a.tag.position.set(a.x,h+2.25,a.z);a.tag.scale.setScalar(1.7)
- left.rotation.set(1.02,0,-.8,"ZXY");right.rotation.set(1.02,0,.8,"ZXY")
- o.position.set(a.x,h,a.z);o.rotation.y=Math.atan2(a.x-p.x,a.z-p.z)
- o.children[1].rotation.x=.1;o.children[2].rotation.x=-.1
- if(a.state==='prisoner'){o.rotation.y+=Math.PI;left.rotation.z=-.42;right.rotation.z=.42}
- a.shade.position.set(a.x,h+.04,a.z);return true}
- return false
 }
 let soundBed
 function shotSound(type,distance,pan){

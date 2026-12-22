@@ -16,6 +16,9 @@ __attribute__((objc_root_class))
 + (instancetype)new;
 + (instancetype)alloc;
 @end
+@interface NSURL : NSObject
+- (NSURL *)URLByDeletingLastPathComponent;
+@end
 @interface NSBundle : NSObject
 + (instancetype)mainBundle;
 - (NSURL *)URLForResource:(NSString *)name withExtension:(NSString *)ext;

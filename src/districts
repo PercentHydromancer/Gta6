@@ -1,0 +1,74 @@
+const limit=320,halfTerrain=384
+const sectors=[
+ [0,30,'ПОСЁЛОК'],[-38,-26,'РАДИОУЗЕЛ'],[-173,-26,'ЛЕСОПИЛКА'],[-194,147,'СЕВЕРНЫЙ ФОРТ'],
+ [0,166,'СТАНЦИЯ'],[177,162,'АЭРОДРОМ'],[277,15,'ВЕРФЬ'],[183,-182,'ЭЛЕВАТОР'],
+ [-9,-200,'ЗАСТАВА'],[-195,-202,'КАРЬЕР'],[19,-74,'МАЯК']
+]
+const settlements=sectors.slice(2,-1).concat([[-275,257],[-114,269],[105,259],[264,256],[-274,-127],[86,-286],[272,-271],[-266,57],[98,90],[107,-120]])
+function extraRoad(x,z){return Math.min(Math.abs(Math.abs(x)-180-6*sin(z*.039)),Math.abs(Math.abs(z)-183-8*sin(x*.032)),Math.abs(x-277),Math.abs(z-267))}
+function allRoads(x,z){return min(max(abs(x-220)-6,abs(z-155)-60),abs(x-road(z)),abs(z-sideRoad(x)),extraRoad(x,z))}
+function plotDistricts(){
+ for(let [i,[x,z]] of settlements.entries()){
+  for(let [u,v] of [[-26,15],[24,18],[-18,-20],[19,-22],[-13,34],[32,-38]]){
+   let a=x+u,b=z+v
+   if(max(abs(a),abs(b))>312||allRoads(a,b)<10||trenches.some(([j,k,n])=>abs(a-j)<8&&abs(b-k)<n+7)||sites.some(([j,k])=>abs(a-j)<11&&abs(b-k)<10))continue
+   if((sites.length+i)%3===1)flats.push([a,b])
+   sites.push([a,b])
+  }
+ }
+}
+function buildDistricts(){
+ for(let [i,[x,z]] of settlements.entries()){
+  let X=x-36,Z=z-3
+  if(allRoads(X,Z)<5||near(X,Z)) { X=x+11;Z=z+11 }
+  let y=g0(X,Z)
+  if(i%3===0){
+   for(let j of [-2,2])for(let k of [-2,2]){put(X+j,y+3,Z+k,.25,7.6,.25,0xa88f6d,cube,'timber')
+    blocks.push({x:X+j,z:Z+k,w:.31,d:.31,h:y+7})}
+   for(let j of [-1,1]){
+    put(X,y+3,Z+j*2,.18,7.63,.18,0x77583c,cube,'timber',j*.54)
+    put(X+j*2,y+7.5,Z,.18,2.4,.18,0x745a41,cube,'timber')
+    put(X,y+7.64,Z+j*2.15,4.7,.12,.12,0x463833)
+    put(X+j*2.15,y+7.64,Z,.12,.12,4.5,0x463833)}
+   put(X,y+6.6,Z,5,.3,5,0xcac0a0,cube,'paint')
+   put(X,y+8.9,Z,5.6,.18,5.6,0xcfc2b6,cube,'iron',0,0,.087)
+   for(let n=0;n<18;n++)put(X,y+n*.36,Z+2.18,.92,.09,.07,0x706952)
+   for(let n of [-1,1])put(X+n*.41,y+3,Z+2.18,.1,7.1,.09,0x736b55)
+  }else if(i%3===1){
+   for(let j of [0,7]){
+    put(X+j,y+4.4,Z,5.6,11.3,5.6,0xb6b8bf,round,'iron')
+    put(X+j,y+11,Z,6,2,6,0x494945,cone)
+    for(let k=0;k<8;k++)put(X+j,y+k*1.35,Z,5.75,.15,5.75,0x4c4947,round)
+    blocks.push({x:X+j,z:Z,w:5.7,d:5.7,h:y+11})
+   }
+  }else{
+   for(let j of [-1,1]){
+    put(X+5*j,y+2,Z,.6,6.6,11,0xd4c4ae,cube,'concrete')
+    blocks.push({x:X+j*5,z:Z,w:.6,d:11,h:y+5})
+    put(X+2.6*j,y+5.73,Z,5.8,.22,12,0x89888a,cube,'iron',-.21*j)
+    put(X+3.9*j,y+2.32,Z+5.22,2.2,5.6,.42,0xbd9675,cube,'brick')
+    blocks.push({x:X+3.9*j,z:Z+5.22,w:2.2,d:.42,h:y+5})
+   }
+  }
+  shadow(X,Z,6,6,8)
+  for(let [j,k] of [[-9,8],[9,-7],[12,7]]){
+   let u=x+j,v=z+k,g=ground(u,v)
+   if(near(u,v)||allRoads(u,v)<4)continue
+   put(u,g+.66,v,3,1.42,1.67,0xa99982,cube,'paint')
+   blocks.push({x:u,z:v,w:3,d:1.67,h:g+1.4})
+   for(let l of [-1,1])put(u+l,g+.66,v,.16,1.46,1.74,0x383c3c)
+  }
+ }
+ for(let z=-313;z<313;z+=12)for(let k of [-180,180,277]){
+  let x=k+(k===277?0:6*sin(z*.039))+4.5,y=ground(x,z)
+  put(x,y+.43,z,.18,1.1,.13,0xe2e5df)
+  put(x,y+.74,z+.08,.16,.12,.03,0xee6622,cube,'lit')
+ }
+ for(let i=0;i<1300;i++){
+  let x=rr()*650-325,z=rr()*650-325
+  if(max(abs(x),abs(z))<99||allRoads(x,z)<6||near(x,z))continue
+  let h=2+rr()*6
+  put(x,ground(x,z)-.48,z,h,h*.73,h*.88,0x8e897d,boulder,'rock',rr(),rr()*6)
+  blocks.push({x,z,w:h*.67,d:h*.6,h:ground(x,z)+h*.27})
+ }
+}

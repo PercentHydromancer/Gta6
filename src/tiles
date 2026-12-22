@@ -1,0 +1,28 @@
+const patches=new Map(),patchList=[]
+function makeTile(ix,iz){
+ let geo=new T.PlaneGeometry(64,64,64,64)
+ geo.rotateX(-Math.PI/2)
+ let v=geo.attributes.position,uv=geo.attributes.uv,cols=[]
+ for(let i=0;i<v.count;i++){
+  let x=v.getX(i)+ix*64+32,z=v.getZ(i)+iz*64+32
+  uv.setXY(i,.5+x/768,.5-z/768)
+  v.setXYZ(i,x,ground(x,z),z)
+  cols.push(1,1,.85+.14*sin(x*.42)*sin(z*.69))
+ }
+ geo.setAttribute('color',new T.Float32BufferAttribute(cols,3));geo.computeVertexNormals()
+ let a=new T.Mesh(geo,terrain);a.receiveShadow=true;S.add(a);patches.set(ix+' '+iz,a)
+ return a
+}
+let gridAt=''
+function streamLand(){
+ let i=Math.floor(C.position.x/64),j=Math.floor(C.position.z/64),code=i+' '+j
+ if(gridAt===code)return
+ gridAt=code
+ let kept=new Set
+ for(let u=i-3;u<=i+3;u++)for(let v=j-3;v<=j+3;v++){
+ let key=u+' '+v
+ kept.add(key)
+ if(!patches.has(key))makeTile(u,v)
+ }
+ for(let [key,a] of patches)if(!kept.has(key)){S.remove(a);a.geometry.dispose();patches.delete(key)}
+}

@@ -1,0 +1,54 @@
+// Short-lived brass, dust and glowing embers use a fixed number of draw calls.
+const shells=[],moteshapes=[],brass=new T.InstancedMesh(new T.CylinderGeometry(.006,.006,.034,9),new T.MeshStandardMaterial({color:0xe1ad5d,roughness:.36,metalness:.34}),40)
+brass.count=0;brass.frustumCulled=false;S.add(brass)
+const powder=new T.BufferGeometry(),dustCoords=new Float32Array(384),emberCoords=new Float32Array(720),emberGeo=new T.BufferGeometry
+function motes(geo,coords,color,size,opacity,blend){
+ geo.setAttribute('position',new T.BufferAttribute(coords,3));geo.setDrawRange(0,0)
+ let m=new T.Points(geo,new T.PointsMaterial({color,map:glow,size,transparent:true,opacity,blending:blend,depthWrite:false}))
+ m.frustumCulled=false;S.add(m)
+}
+motes(powder,dustCoords,0xcac0a4,.41,.62,T.NormalBlending)
+motes(emberGeo,emberCoords,0xff9831,.114,.95,T.AdditiveBlending)
+function ejectBrass(){
+ shells.push({pos:C.localToWorld(new V(.218,-.122,-.485)),v:new V(1.11+rand(),1.12,-.54+rand()).applyQuaternion(C.quaternion),start:clock,angle:0})
+ if(shells.length>40)shells.shift()
+}
+function strike(aim){
+ const a=C.position.clone()
+ for(let n=1;n<220;n++){
+ a.addScaledVector(aim,.3)
+ if(a.y<ground(a.x,a.z)||nearBlocks(a.x,a.z).some(o=>inside(a.x,a.z,o,0)&&a.y<o.h)){
+ a.addScaledVector(aim,-.27)
+ for(let j=0;j<12;j++)moteshapes.push({pos:a.clone(),v:new V(rand()-.5,rand()*1.23,rand()-.5).addScaledVector(aim,-.6),start:clock,ttl:.18+rand()*.48})
+ return
+ }}
+}
+function particlesTick(dt){
+ let k=0
+ while(shells.length&&clock-shells[0].start>7)shells.shift()
+ for(let b of shells){
+ if(!b.rest){
+ b.pos.addScaledVector(b.v,dt);b.v.y-=dt*9.81;b.angle+=dt*17
+ let y=ground(b.pos.x,b.pos.z)+.018
+ if(b.pos.y<y){
+ b.pos.y=y;b.v.y*=-.29
+ if(b.v.y<.56)b.rest=true
+ else tone(2260,1350,.054,.012)
+ }}
+ trans.position.copy(b.pos);trans.rotation.set(b.rest?1.57:b.angle,b.angle*.42,0);trans.scale.setScalar(1);trans.updateMatrix();brass.setMatrixAt(k++,trans.matrix)
+ }
+ brass.count=k;brass.instanceMatrix.needsUpdate=true;k=0
+ for(let i=moteshapes.length-1;i>=0;i--){
+ let b=moteshapes[i]
+ if(clock-b.start>b.ttl){moteshapes.splice(i,1);continue}
+ b.pos.addScaledVector(b.v,dt);b.v.y-=dt*1.56;b.pos.toArray(dustCoords,k);k+=3
+ }
+ powder.setDrawRange(0,k/3);powder.attributes.position.needsUpdate=true;k=0
+ for(let {x,y,z} of fires){
+ if(hypot(x-C.position.x,z-C.position.z)>62)continue
+ for(let i=0;i<10;i++){
+ let t=(clock*(.32+.12*sin(i))+i*.712)%1
+ emberCoords[k++]=x+sin(i+5*t)*.26+t*t*1.43;emberCoords[k++]=y+.36+t*(2.45+sin(i));emberCoords[k++]=z+.37*cos(i*2+t*5)
+ }}
+ emberGeo.setDrawRange(0,k/3);emberGeo.attributes.position.needsUpdate=true
+}

@@ -25,7 +25,7 @@ changeLight(1)
 help.onclick=()=>guide.hidden=false
 closeHelp.onclick=()=>guide.hidden=true
 lite.onclick=()=>{
- lightMode=!lightMode;lite.textContent=lightMode?'Графика · Лёгкая':'Графика · Высокая'
+ lightMode=!lightMode;lite.textContent=lightMode?'Графика · Лёгкая':hasHD?'Графика · HD':'Графика · Высокая'
  R.shadowMap.enabled=!lightMode
  S.traverse(o=>{if(o.material)o.material.needsUpdate=true})
  texturesReady=true;resize()
@@ -57,7 +57,7 @@ gun.rotation.set(.068*(1-zoom)+k*.08,.167*(1-zoom)+load*.6,-load*1.25-k*(weapon=
 blast.visible=muzzle.intensity>0;blast.position.set(0,0,weapon?-.28:-.98);blast.scale.set(.36,.36,1)
 if(zoom>.7&&hit<=0){cross.textContent='•';cross.style.color='#ff4324'}
 for(let a of units){
-let h=ground(a.x,a.z),d=dist(p,a)
+let h=ground(a.x,a.z),d=dist(airMode?eye:p,a)
 a.a.visible=a.shade.visible=d<78&&(d>.66||a.hp<=0)
 a.tag.visible=!menuMode&&a.a.visible&&(a.ally||a.seen>clock||d<33&&clear(p,a))
 a.beam.visible=false
@@ -68,15 +68,22 @@ let b=a.target&&a.target.hp>0?a.target:a.ally?null:p
 a.a.rotation.y=b?Math.atan2(a.x-b.x,a.z-b.z):yaw
 a.a.children[1].rotation.x=moving?sin(a.step)*.49:.19
 a.a.children[2].rotation.x=-a.a.children[1].rotation.x
+for(let j of [1,2]){
+ let leg=a.a.children[j]
+ leg.rotation.x+=.12
+ leg.children[1].rotation.x=moving?-.11-.76*max(0,(j===1?1:-1)*cos(a.step)):-.19
+}
+a.a.children[0].rotation.x=.013*sin(time*2.7+a.x)
 a.a.position.set(a.x,h+(moving?.034*abs(sin(a.step)):0),a.z);a.tag.scale.setScalar(airMode?3.5:1);a.tag.position.set(a.x,h+2.17,a.z);let q=a.a.rotation.y
 if(a.burst>0){a.burst-=dt;a.beam.visible=true;a.beam.position.set(a.x-sin(q)*1.13,h+1.452,a.z-cos(q)*1.13)}
 a.shade.rotation.x=-1.571-Math.atan(ground(a.x,a.z+.5)-ground(a.x,a.z-.5))
 a.shade.rotation.y=Math.atan(ground(a.x+.5,a.z)-ground(a.x-.5,a.z))
 a.shade.position.set(a.x-.08,h+.055,a.z+.13)}
-for(let [o,r] of tiles)o.visible=!(lightMode&&o.geometry===blade)&&C.position.distanceTo(o.boundingSphere.center)<(lightMode?r*.59:r)+o.boundingSphere.radius;weather(dt);shadeWorld();R.render(S,C);requestAnimationFrame(frame)}
+streamLand();updateHD();for(let mt of ridge){mt.userData.mesh.position.set(C.position.x,0,C.position.z)}
+for(let [o,r] of tiles)o.visible=!(lightMode&&o.geometry===blade)&&C.position.distanceTo(o.boundingSphere.center)<(lightMode?r*.59:r)+o.boundingSphere.radius;weather(dt);shadeWorld();display();requestAnimationFrame(frame)}
 frame(0)
 }
-</script><!-- CC0 scenery textures from Poly Haven: Kloofendal 48d Partly Cloudy PureSky, Weathered Planks, Rough Plaster 03, Grass Ground, Brown Mud 02, Asphalt 02, Gravel Ground 01, Clay Roof Tiles, Roof Slates 02, Weathered Plank Siding, Rocky Terrain 02.
+</script><!-- CC0 scenery textures from Poly Haven: Kloofendal 48d Partly Cloudy PureSky, Weathered Planks, Rough Plaster 03, Grass Ground, Brown Mud 02, Asphalt 02, Gravel Ground 01, Clay Roof Tiles, Roof Slates 02, Weathered Plank Siding, Rocky Terrain 02, Rusty Metal 02, Cracked Concrete, Red Brick, Distressed Painted Planks.
 Three.js Copyright 2010-2023 Three.js Authors
 Permission is hereby granted, free of charge, to any person obtaining a copy of this software and associated documentation files (the "Software"), to deal in the Software without restriction, including without limitation the rights to use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies of the Software, and to permit persons to whom the Software is furnished to do so, subject to the following conditions:
 The above copyright notice and this permission notice shall be included in all copies or substantial portions of the Software.

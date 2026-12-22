@@ -90,9 +90,33 @@ for(let i=0;i<440;i++){
  if(i%11===1){tg.beginPath();tg.moveTo(x+d,192-h);tg.lineTo(x+d*1.1,172-h);tg.strokeStyle='#d5c983';tg.lineWidth=3;tg.stroke()}}
 let tuftMap=new T.CanvasTexture(tuftCanvas);tuftMap.colorSpace=T.SRGBColorSpace
 mats.tuft=new T.MeshBasicMaterial({map:tuftMap,alphaTest:.49,side:T.DoubleSide})
-for(let i=0;i<4400;i++){
- let z=fRand()*188-94,x=i<1700?road(z)+(i%2?1:-1)*(3.76+fRand()*3.7):fRand()*188-94
- if(abs(x-road(z))<3.68||abs(z-sideRoad(x))<3.68||near(x,z))continue
+for(let i=0;i<9800;i++){
+ let z=fRand()*650-325,x=i<1700?road(z)+(i%2?1:-1)*(3.76+fRand()*3.7):fRand()*650-325
+ if(allRoads(x,z)<3.68||near(x,z))continue
  let h=.21+fRand()*.52
  put(x,ground(x,z)+h*.32,z,h*2.7,h,1,fRand()<.44?0xdcdcba:0xaeb797,slab,'tuft',0,3.14*fRand())
 }
+// Approach lighting, windsock and the old freight spur.
+for(let j of [-1,1])for(let n=0;n<16;n++){
+ const x=220+8.8*j,z=95+8*n,y=ground(x,z)
+ put(x,y+.18,z,.12,.4,.12,0x474542,round)
+ put(x,y+.39,z,.22,.11,.22,n===0||n===15?0xff6532:0xb4eaff,round,'lit')
+}
+for(let n=0;n<12;n++)put(210,4.4+n*.48,138,.12,.5,.12,n%2?0xa63719:0xe8e5e1,round)
+for(let n=0;n<7;n++)put(210+.33*n,10-.08*n,138,.66-n*.058,.36,.66-n*.058,n%2?0xfff0d7:0xcd4a25,round,'plain',1.33)
+for(let n=-44;n<44;n++){
+ let z=149+n,y=ground(9,z),tilt=Math.atan(ground(9,z-.5)-ground(9,z+.5))
+ put(9,y+.043,z,2.3,.145,.28,0x6a5842,cube,'timber',0,0,tilt)
+ for(let j of [-.76,.76])put(9+j,y+.145,z,.1,.17,1.16,0x79726e,cube,'plain',0,0,tilt)
+}
+for(let x of [-181,-168,-164]){
+ let z=-14,y=ground(x,z)
+ if(near(x,z)||allRoads(x,z)<4)continue
+ for(let row=0;row<4;row++)for(let n=0;n<5-row;n++){
+ let u=x+(n-2+row*.5)*.49
+ put(u,y+.19+row*.41,z,.484,5,.484,0x76513a,round,'timber',0,0,1.57)
+ for(let j of [-1,1])put(u,y+.19+row*.41,z+j*2.51,.413,.023,.413,0xd1a97b,round,'plain',0,0,1.57)
+ }
+ blocks.push({x,z,w:2.48,d:5,h:y+1.68})
+}
+for(let [x,z,name] of sectors.slice(2,-1))sign(x+4.6,z+5.7,name,-.12)

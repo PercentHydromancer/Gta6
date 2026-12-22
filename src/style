@@ -58,3 +58,13 @@
 #settings{max-width:560px}
 #hud{inset:0 max(env(safe-area-inset-right),6px) 0 max(env(safe-area-inset-left),6px)}
 #map{left:max(3%,env(safe-area-inset-left))}
+#fpv{display:none;position:absolute;bottom:5%;right:5%;color:#96f4ec;background:#061b26bd}
+.flying #fpv{display:block}
+.flying #pad{opacity:.42}
+.flying #msg{top:73%;font-size:11px}
+@media (orientation:landscape){#take{left:28%;bottom:21%;top:auto}#msg{top:23%}}
+@media(orientation:landscape){
+ .flying #raiseCam,.flying #lowerCam{right:2%;min-width:54px;padding:8px}
+ .flying #raiseCam{top:26%}.flying #lowerCam{top:68%}
+ .flying.handset #pad{top:50%;left:calc(50vw - min(36vw,75.6vh));transform:translate(-50%,-50%);opacity:.14}
+}

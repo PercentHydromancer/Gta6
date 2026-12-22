@@ -18,7 +18,7 @@
     game.scrollView.contentInsetAdjustmentBehavior = UIScrollViewContentInsetAdjustmentNever;
     self.view = game;
     NSURL *url = [[NSBundle mainBundle] URLForResource:@"index" withExtension:@"html"];
-    [game loadFileURL:url allowingReadAccessToURL:url];
+    [game loadFileURL:url allowingReadAccessToURL:[url URLByDeletingLastPathComponent]];
 }
 - (BOOL)prefersStatusBarHidden { return YES; }
 - (BOOL)prefersHomeIndicatorAutoHidden { return YES; }
