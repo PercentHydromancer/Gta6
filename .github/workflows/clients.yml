@@ -1,0 +1,28 @@
+name: Publish 1.1 web and compact iOS builds
+on: workflow_dispatch
+permissions:
+  contents: write
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          ref: v1.1.0
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /downloads/NorthCape-11-Web.zip
+            /downloads/NorthCape-11.ipa
+            /index.html
+          persist-credentials: false
+      - name: Check client archives
+        run: |
+          unzip -tq downloads/NorthCape-11.ipa
+          unzip -tq downloads/NorthCape-11-Web.zip
+          unzip -p downloads/NorthCape-11-Web.zip index.html | cmp - index.html
+          sha256sum downloads/NorthCape-11*
+      - name: Publish both files from the release tag
+        run: gh release upload v1.1.0 downloads/NorthCape-11-Web.zip downloads/NorthCape-11.ipa
+        env:
+          GH_TOKEN: ${{ github.token }}
