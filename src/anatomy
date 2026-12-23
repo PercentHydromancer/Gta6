@@ -39,6 +39,10 @@ function webbing(top,cloth,vest,patch,variant){
  sculpt(top,cloth,[[.922,.19,.139],[1.08,.192,.133,-.025],[1.24,.207,.142,-.043],[1.409,.255,.147,-.053],[1.48,.21,.115,-.057],[1.513,.091,.082,-.071]])
  sculpt(top,vest,[[1.026,.19,.158,-.03],[1.10,.215,.179,-.036],[1.32,.219,.18,-.053],[1.405,.193,.165,-.062],[1.45,.132,.155,-.068]],20,.75)
  sculpt(top,strap,[[1.439,.09,.083,-.064],[1.508,.091,.089,-.073],[1.533,.079,.074,-.068],[1.579,.064,.068,-.057],[1.618,.055,.059,-.051]])
+ // Folded collar seals the gap between the neck and the plate carrier.
+ sculpt(top,0x383b2d,[[1.458,.13,.115,-.069],[1.488,.118,.112,-.072],[1.515,.097,.097,-.069],[1.547,.092,.084,-.057],[1.553,.086,.084,-.058]],24)
+ sculpt(top,cloth,[[1.467,.125,.11,-.073],[1.483,.123,.114,-.074],[1.489,.117,.11,-.073]],24)
+ cord(top,0x272925,.006,[[-.206,1.401,.224],[-.19,1.508,.089],[-.157,1.514,-.08],[-.152,1.457,-.205],[-.155,1.342,-.252]])
  sculpt(top,strap,[[.969,.226,.173],[1.015,.227,.173]],20,.75)
  for(let j of [-1,1]){
  add(.147*j,1.408,-.2,.063,.201,.039,cloth,cube,-.26,0,j*.12)
@@ -69,17 +73,27 @@ function webbing(top,cloth,vest,patch,variant){
  }
 }
 // Solve a two-link arm so the hands follow the front grip and trigger.
-function holdRifle(root,phase,kick){
+function holdRifle(root,phase,kick,aimAngle=0,loading=0){
  let gunModel=root.children[5]
- gunModel.position.set(0,phase,kick)
+ const pivot=new V(.117,1.428,-.17)
+ const magazine=gunModel.children[1],pull=sm((loading-.38)/.62)
+ magazine.position.set(.117,1.36-.134*pull,-.482+.018*pull)
+ magazine.rotation.z=.14*pull
+ gunModel.rotation.set(aimAngle,0,-.71*loading)
+ gunModel.position.copy(pivot).sub(pivot.clone().applyQuaternion(gunModel.quaternion)).add(new V(0,phase,kick))
  for(let i=0;i<2;i++){
   const upper=root.children[3+i],lower=upper.children[1],j=i?1:-1
-  const end=new V(i?.143:.048,(i?1.312:1.381)+phase,(i?-.355:-.545)+kick).sub(upper.position)
+  const end=new V(i?.164:.082,i?1.319:1.368,i?-.331:-.598)
+  if(!i)end.lerp(new V(-.038,-.085,-.003).applyQuaternion(magazine.quaternion).add(magazine.position),sm(loading*2.7))
+  end.applyQuaternion(gunModel.quaternion).add(gunModel.position).sub(upper.position)
   const d=min(.623,end.length()),axis=end.normalize(),elbow=new V(.52*j,-1,.18)
   elbow.addScaledVector(axis,-axis.dot(elbow)).normalize()
   let along=(.306**2-.323**2+d*d)/(2*d)
   elbow.multiplyScalar(Math.sqrt(max(0,.306**2-along**2))).addScaledVector(axis,along)
   upper.quaternion.setFromUnitVectors(downAxis,elbow.clone().normalize())
   lower.quaternion.setFromUnitVectors(downAxis,axis.multiplyScalar(d).sub(elbow).normalize().applyQuaternion(upper.quaternion.clone().invert()))
+  const wrist=lower.children[1]
+  wrist.children[0].visible=true;wrist.children[1].visible=false
+  wrist.quaternion.copy(upper.quaternion).multiply(lower.quaternion).invert().multiply(gunModel.quaternion)
  }
 }

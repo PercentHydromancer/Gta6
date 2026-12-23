@@ -6,7 +6,7 @@ info={
  'CFBundleName':'NorthCape','CFBundleDisplayName':'Северный мыс','CFBundleExecutable':'NorthCape',
  'CFBundleIdentifier':'com.percenthydromancer.northcape','CFBundlePackageType':'APPL',
  'CFBundleDevelopmentRegion':'ru','CFBundleInfoDictionaryVersion':'6.0',
- 'CFBundleSupportedPlatforms':['iPhoneOS'],'CFBundleVersion':'10','CFBundleShortVersionString':'1.0.0',
+ 'CFBundleSupportedPlatforms':['iPhoneOS'],'CFBundleVersion':'11','CFBundleShortVersionString':'1.1.0',
  'LSRequiresIPhoneOS':True,'UIRequiredDeviceCapabilities':['arm64'],'MinimumOSVersion':'16.0',
  'UISupportedInterfaceOrientations':['UIInterfaceOrientationLandscapeRight','UIInterfaceOrientationLandscapeLeft'],
  'UIRequiresFullScreen':True,'UIDeviceFamily':[1],'UIStatusBarHidden':True,'UILaunchScreen':{},
@@ -17,7 +17,7 @@ def write(archive,name,data,executable=False):
  meta.external_attr=(stat.S_IFREG|(0o755 if executable else 0o644))<<16
  meta.create_system=3
  archive.writestr(meta,data,zipfile.ZIP_DEFLATED,compresslevel=2)
-with zipfile.ZipFile(base/'NorthCape-10-Ultra.ipa','w') as archive:
+with zipfile.ZipFile(base/'NorthCape-11-Ultra.ipa','w') as archive:
  write(archive,'Info.plist',plistlib.dumps(info))
  write(archive,'NorthCape',(base/'build/NorthCape').read_bytes(),True)
  for resource in [base/'build/HD/index.html',*sorted((base/'build/HD/hd').glob('*.js'))]:

@@ -1,4 +1,4 @@
-name: Package 1.0 offline IPA
+name: Package 1.1 offline IPA
 on: workflow_dispatch
 permissions:
   contents: write
@@ -13,8 +13,8 @@ jobs:
       - run: python3 -m pip install numpy scipy
       - run: python3 tools/offline.py
       - run: |
-          unzip -tq NorthCape-10-Ultra.ipa
-          stat -c %s NorthCape-10-Ultra.ipa
-          gh release upload v1.0.0 NorthCape-10-Ultra.ipa
+          unzip -tq NorthCape-11-Ultra.ipa
+          stat -c %s NorthCape-11-Ultra.ipa
+          gh release upload v1.1.0 NorthCape-11-Ultra.ipa
         env:
           GH_TOKEN: ${{ github.token }}

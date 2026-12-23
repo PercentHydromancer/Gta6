@@ -36,15 +36,17 @@ function updateFX(dt){
 }
 function yieldEnemy(a){
  a.state='yield';a.target=null;a.burst=0;a.tag.material.color.setHex(0xfaffff)
- a.kneelAt=clock;a.a.rotation.y=Math.atan2(a.x-p.x,a.z-p.z);dropRifle(a)
+ a.kneelAt=clock;a.startCrouch=a.duck;a.kneelYaw=a.a.rotation.y;dropRifle(a)
  notifyPilot('Противник сдался. Подойди ближе.',2.1)
 }
 function hurtUnit(a,amount,source,point){
- if(a.state==='prisoner'||a.hp<=0)return
+ if(a.state==='prisoner'||a.state==='aid'||a.hp<=0)return
  a.hp=max(0,a.hp-amount)
  bleed(a,!a.hp,point)
  if(point)contact(a.hp?480:220,.14,.18)
+ if(a.hp>0)takeCover(a,source)
  if(a.hp===0){
+ if(soldierDown(a))return
  a.state='down';a.at=clock;a.burst=0
  const dx=a.x-source.x,dz=a.z-source.z
  dropRifle(a);startFall(a,dx,dz)
@@ -52,6 +54,7 @@ function hurtUnit(a,amount,source,point){
 }
 function ask(){
  if(!live||airMode||!candidate||candidate.hp<=0||candidate.state==='prisoner')return
+ if(candidate.state==='aid'){assist(candidate);return}
  if(!candidate.state){yieldEnemy(candidate);held=false;return}
  if(candidate.state==='yield'&&dist(candidate,p)<3.2&&clear(p,candidate)){
  candidate.state='prisoner';candidate.tag.visible=false;prisoners++;candidate=null
@@ -66,6 +69,12 @@ function interaction(){
  if(d>11||facing<(a.state?.28:.94)||!clear(p,a))continue
  let rank=(1-facing)*6+d-(a.state&&d<3.2?10:0)
  if(rank<score){candidate=a;score=rank}}
+ const casualty=aidStatus()
+ if(!airMode&&casualty&&dist(p,casualty)<3.2&&clear(p,casualty,lineHeight(p),ground(casualty.x,casualty.z)+.88)){
+  candidate=casualty;take.hidden=false
+  take.textContent=med?'Помочь · '+casualty.name:'Нет аптечек'
+  return
+ }
  take.hidden=!candidate
  if(candidate)take.textContent=candidate.state?(dist(p,candidate)<3.2?'Взять в плен':'Подойти   '+Math.ceil(dist(p,candidate))+' м'):'Сдаться!'
  captives.textContent='ПЛЕННЫХ '+prisoners

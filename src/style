@@ -167,3 +167,37 @@
 #hud #map.big{width:77vmin;height:77vmin;top:44%;background:#081216}
 #hud.editing #orders{display:none}
 @media(orientation:portrait){#hud #map.big{width:94vw;height:94vw;top:46%}#orders{bottom:16%}}
+
+#aidInfo{position:absolute;left:2%;bottom:14%;font-size:11px;padding:4px 8px;color:#ffe4a8;background:#331d16c7;border-left:2px solid #ffbd62}
+@media(orientation:portrait){#aidInfo{left:50%;transform:translateX(-50%);bottom:33%;white-space:nowrap}}
+#menu .actions{flex-wrap:wrap}
+#inspectSquad{min-height:44px;background:#1f3137c9;border-color:#96b5bd91}
+#roster{position:fixed;inset:0;cursor:grab;background:linear-gradient(90deg,#08151bf2,#0e1a20c7 25%,#101e2500 51%),linear-gradient(0deg,#08151b88,transparent 18%);--edge:max(4vw,env(safe-area-inset-left),16px)}
+#roster:active{cursor:grabbing}
+#roster button{min-height:43px;min-width:45px;padding:10px 15px;border-radius:4px;font-size:13px}
+#rosterBack,#distanceBar,#personCard,#flipBar,#rotateHint{position:absolute;left:var(--edge)}
+#distanceBar,#rosterBack{top:max(4vh,env(safe-area-inset-top),12px)}
+#distanceBar{display:flex;left:auto;right:max(4vw,env(safe-area-inset-right));gap:4px}
+#personCard{top:48%;transform:translateY(-50%);width:29vw}
+#personCard p{font-size:clamp(12px,1.23vw,17px);font-weight:400;color:#d4dfdf;max-width:290px;margin:12px 0 0}
+#personName{font-size:clamp(32px,5.8vw,95px);font-weight:900;letter-spacing:-.05em;line-height:1.04;margin:1.7vh 0;text-transform:uppercase}
+#personSide,#personRole{font:700 clamp(10px,1vw,14px) Arial;letter-spacing:1.8px}
+#personRole{text-transform:uppercase;color:#ffd595}
+#flipBar,#rotateHint{bottom:max(5vh,env(safe-area-inset-bottom),12px)}
+#flipBar{display:flex;gap:6px;align-items:center}
+#flipBar button{font-size:19px;border-color:#cfdfdf80}
+#flipBar #changePose{color:#ffd595;font-size:13px;margin-left:7px;min-width:119px}
+#rotateHint{left:auto;right:var(--edge);font-size:12px;color:#d2e0e0;letter-spacing:.5px;padding:12px 0;text-shadow:0 1px 3px #000}
+@media(max-height:460px),(max-width:600px){
+ #roster button{min-height:40px;padding:8px 10px;font-size:12px}
+ #personName{margin:6px 0}#personCard p{margin:6px 0;line-height:1.36}
+ #inspectSquad{font-size:11px;padding:10px;min-height:40px}
+}
+@media(orientation:portrait){
+ #roster{background:linear-gradient(0deg,#07151be6,#101d2400 41%)}
+ #personCard{top:auto;bottom:calc(11vh + 47px);width:87vw;transform:none}
+ #personName{font-size:11vw}
+ #rotateHint{display:none}#personCard p{display:none}
+ #flipBar{bottom:max(5vh,env(safe-area-inset-bottom),14px)}
+}
+@media(max-width:355px){#roster button{font-size:11px;padding:7px}}

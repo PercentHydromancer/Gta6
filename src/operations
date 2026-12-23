@@ -146,7 +146,7 @@ function refreshBeacon(){
  phaseTime=0;reinforced=false
 }
 function beginOperation(){
- openOps.hidden=true
+ openOps.hidden=inspectSquad.hidden=true
  if(chosen<0)return
  let ids=routes[chosen][1],oldFlags=flags.slice()
  const oldGoals=goals.slice()
@@ -166,7 +166,11 @@ function beginOperation(){
  }
  yaw=Math.atan2(p.x-goal.x,p.z-goal.z)
  eye.x=p.x;eye.z=p.z;eye.y=ground(p.x,p.z)+4
- for(let i=0;i<2;i++){units[i].x=p.x;units[i].z=p.z}
+ for(let i=0;i<2;i++){
+  const a=team[i],entry=squadEntry(p.x,p.z,i,2.4)||p
+  a.x=a.ox=entry.x;a.z=a.oz=entry.z
+  a.a.position.set(a.x,ground(a.x,a.z)-.032,a.z)
+ }
  missionProp();refreshBeacon()
  if(resumeFrom)med+=resumeFrom
  openAtlas(regionFiles.get(chosen))

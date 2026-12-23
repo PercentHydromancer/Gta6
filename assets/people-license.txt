@@ -1,0 +1,19 @@
+North Cape 1.1, human heads
+
+The game uses a head-only derivative of the MakeHuman hm08 mesh and adult
+macro targets. The geometry is indexed, re-scaled and blended in the client.
+See also assets/head-license.txt and tools/head_mesh.py.
+https://github.com/makehumancommunity/makehuman/tree/master/makehuman/data/3dobjs
+https://github.com/makehumancommunity/makehuman/tree/master/makehuman/data/targets/macrodetails
+Copyright 2014 Manuel Bastioni and 2020 Data Collection AB, Joel Palmius and
+Jonas Hauquier. Released under CC0 in September 2020.
+
+Face-only WebP atlases are derived from the MakeHuman community Skins 02 CC0 pack.
+https://static.makehumancommunity.org/assets/assetpacks/skins02.html
+https://files.makehumancommunity.org/asset_packs/skins02/skins02_cc0.zip
+0 and 4   jartur69     Slavic male with beard, middle-aged and old
+1 and 2   mindfront    Aksel and African middle-aged male
+3 and 5   toigo        Freckles and Bronze
+
+CC0 1.0 Universal
+https://creativecommons.org/publicdomain/zero/1.0/

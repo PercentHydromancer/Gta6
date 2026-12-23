@@ -36,6 +36,7 @@ view.oncontextmenu=e=>e.preventDefault()
 let last=0
 function frame(t){
 let dt=min(.08,(t-last)/1000);last=t;time+=dt
+if(!roster.hidden){inspectFrame(dt);requestAnimationFrame(frame);return}
 if(live)update(dt)
 if(menuMode){eye.x=C.aspect>1?6.56:5.54;eye.y=10.45+.055*sin(time*1.41);eye.z=50.4;renderDrone(eye,dt,2);eye.rig.rotation.set(.039,-2.64+.1*sin(time*.89),.075*sin(time*1.65));swarm.forEach(d=>renderDrone(d,dt,d.id))}
 zoom+=((ads&&weapon!==2&&!timer?1:0)-zoom)*(1-Math.exp(-dt*17))
@@ -65,15 +66,24 @@ let h=ground(a.x,a.z),d=dist(airMode?eye:p,a)
 a.a.visible=a.shade.visible=d<78&&(d>.66||a.hp<=0)
 a.tag.visible=!menuMode&&a.a.visible&&(a.ally||a.seen>clock||d<33&&clear(p,a))
 a.beam.visible=false
-if(!a.a.visible||animateBody(a,h,d))continue
+if(!a.a.visible)continue
+soldierDetail(a,d)
+if(animateBody(a,h,d))continue
 let moving=live&&hypot(a.x-a.ox,a.z-a.oz)>.025*dt
-if(moving)a.step+=dt*min(11,3.8+hypot(a.x-a.ox,a.z-a.oz)*1.3/max(.001,dt))
+if(moving)a.step+=min(dt*15,hypot(a.x-a.ox,a.z-a.oz)*4.7)
 let flinch=perceiveHit(a)
+animateFace(a,a.a.children[0].children[1],d,flinch)
 let sway=-flinch*.089-(a.weakArm?.068:0)+.004*sin(time*2.7+a.x)+(moving?.017*sin(a.step*2):0)
-a.a.children[0].children[1].rotation.set(sway*3,a.target?-.055:.22*sin(.85*time+a.z),.027*sin(a.step))
-
-let b=a.target&&a.target.hp>0?a.target:a.ally?null:p
-const facing=b?Math.atan2(a.x-b.x,a.z-b.z):yaw
+const watch=a.target&&a.target.hp>0&&!a.target.state?a.target:a.alert>clock?a.interest:null
+const wander=.26*sin(.68*clock+a.number*1.6)+.09*sin(1.13*clock+a.number)
+const facing=watch?Math.atan2(a.x-watch.x,a.z-watch.z):moving?Math.atan2(a.ox-a.x,a.oz-a.z):a.ally?yaw+(a.number?1:-1)*.36:dist(p,a)<22?Math.atan2(a.x-p.x,a.z-p.z):a.number*2.39+wander
+const loading=a.reloadUntil>clock?sin(Math.PI*cl((a.reloadUntil-clock)/2.65)):0
+const vertical=a.target?Math.atan2(lineHeight(a.target)-lineHeight(a),max(1,dist(a,a.target))):0
+const wantAngle=a.target?max(-.65,min(.62,vertical)):a.alert>clock?-.04:-.32
+if(live)a.tilt+=(wantAngle-a.tilt)*(1-Math.exp(-dt*8))
+const gaze=watch?0:wander
+a.gaze[0]+=(gaze-a.gaze[0])*(1-Math.exp(-dt*5))
+a.a.children[0].children[1].rotation.set(sway*1.2+vertical*.45-.23*loading,a.gaze[0],.025*sin(a.step)+a.duck*.06)
 let turn=facing-a.a.rotation.y
 a.a.rotation.y+=Math.atan2(sin(turn),cos(turn))*(a.faced?1-Math.exp(-dt*10):1);a.faced=true
 const qLeg=a.a.rotation.y,dx=a.x-a.ox,dz=a.z-a.oz
@@ -81,26 +91,31 @@ const targetGait=moving?min(1,max(a.limp?.56:.23,hypot(dx,dz)/max(.001,dt*3.1)))
 const gait=a.gait=(a.gait||0)+(targetGait-(a.gait||0))*(1-Math.exp(-dt*14))
 const hobble=a.limp?max(0,a.limp*sin(a.step))*gait:0
 const dir=moving?Math.atan2(-dx,-dz)-qLeg:0
-const hips=h-.032-.105*hobble-.057*flinch-gait*(.019-.018*cos(a.step*2))
+const hips=h-.032-a.duck*.363-.105*hobble-.057*flinch-gait*(.019-.018*cos(a.step*2))
 for(let j of [1,2]){
  let leg=a.a.children[j],phase=a.step+(j-1)*Math.PI
- let stride=.237*gait*sin(phase),lift=.134*gait*max(0,cos(phase))
+ let stride=(.241-.08*a.duck)*gait*sin(phase),lift=(.116-.038*a.duck)*gait*max(0,cos(phase))
  if(a.limp===(j===1?-1:1)){stride*=.46;lift+=.076*gait+.037}
  let forward=stride*cos(dir)+(j===1?.085:-.085)*(1-gait)
  let side=-stride*sin(dir)+(j===1?-.039:.039)
  let x=a.x+(leg.position.x+side)*cos(qLeg)-forward*sin(qLeg)
  let z=a.z-(leg.position.x+side)*sin(qLeg)-forward*cos(qLeg)
- let reach=max(.51,hips+.953-ground(x,z)-.079-lift)
+ let reach=max(.345,hips+.953-ground(x,z)-.079-lift)
  let knee=2*Math.acos(min(1,hypot(forward,reach,side)/.88))
  leg.rotation.set(Math.atan2(forward,reach)+knee*.5,0,Math.atan2(side,reach),'ZXY')
- leg.children[1].rotation.x=-knee
+ const shin=leg.children[1],ankle=shin.children[1]
+ shin.rotation.x=-knee
+ const toe=ground(x-.16*sin(qLeg),z-.16*cos(qLeg)),heel=ground(x+.09*sin(qLeg),z+.09*cos(qLeg))
+ const slope=max(-.54,min(.54,Math.atan((toe-heel)*4)))
+ const plant=new T.Quaternion().setFromEuler(new T.Euler(slope+lift*sin(phase)*3.2,(j===1?.103:-.103)*(1-gait),0))
+ ankle.quaternion.copy(leg.quaternion).multiply(shin.quaternion).invert().multiply(plant)
 }
 a.a.children[0].rotation.z=(a.limp||0)*(.048+.21*hobble)+(a.hitSide||0)*.24*flinch
-a.a.children[0].rotation.x=.154*flinch-(a.limp?.104:0)+.013*sin(time*2.7+a.x)-gait*.043
+a.a.children[0].rotation.x=.154*flinch-(a.limp?.104:0)+.013*sin(time*2.7+a.x)-gait*.043-a.duck*.152
 anchorChest(a.a)
-holdRifle(a.a,sway,max(0,a.burst||0)*.32)
-a.a.position.set(a.x,hips,a.z);a.tag.scale.setScalar(airMode?3.5:1);a.tag.position.set(a.x,h+2.17,a.z);let q=a.a.rotation.y
-if(a.burst>0){a.burst-=dt;a.beam.visible=true;a.beam.position.set(a.x-sin(q)*1.13,h+1.452,a.z-cos(q)*1.13)}
+holdRifle(a.a,sway,max(0,a.burst||0)*.32,a.tilt-.18*loading,loading)
+a.a.position.set(a.x,hips,a.z);a.tag.scale.setScalar(airMode?3.5:1);a.tag.position.set(a.x,hips+2.17,a.z);let q=a.a.rotation.y
+if(a.burst>0){a.burst-=dt;a.beam.visible=true;a.beam.position.set(a.x-sin(q)*1.13,hips+1.452+sin(a.tilt),a.z-cos(q)*1.13)}
 a.shade.rotation.x=-1.571-Math.atan(ground(a.x,a.z+.5)-ground(a.x,a.z-.5))
 a.shade.rotation.y=Math.atan(ground(a.x+.5,a.z)-ground(a.x-.5,a.z))
 a.shade.position.set(a.x-.08,h+.055,a.z+.13)}

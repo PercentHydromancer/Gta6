@@ -5,7 +5,7 @@ function traceBody(a,origin,direction,range){
  if(t<0||t>range+1||v.addScaledVector(direction,-t).lengthSq()>2.35)return
  hitRay.set(origin,direction);hitRay.far=range
  a.a.updateWorldMatrix(true,true)
- let result=hitRay.intersectObjects(a.a.children.slice(0,5),true)[0]
+ let result=hitRay.intersectObjects(a.a.children.slice(0,5),true).find(hit=>hit.object.visible&&hit.object.parent.visible)
  if(!result)return
  let node=result.object,head=false
  while(node.parent!==a.a){if(node.name==='helmet')head=true;node=node.parent}

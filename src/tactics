@@ -1,0 +1,186 @@
+// Units make decisions in metres and seconds. Visual pose and line of sight use
+// the same stance height, including when a player or ally takes cover.
+const team=units.filter(a=>a.ally)
+function initializeSoldier(a,i){
+ a.number=i;a.name=i===0?'Беркут':i===1?'Север':a.ally?'Ветер':'Патруль'
+ a.duck=0;a.suppressed=0;a.reloadUntil=0;a.rounds=5+i%4;a.rest=0;a.alert=0
+ a.gaze=[0,0];a.velocity=new V();a.tilt=0;a.ox=a.x;a.oz=a.z
+}
+function lineHeight(a){
+ return ground(a.x,a.z)+(a===p?eyeHeight-.06:1.43-(a.duck||0)*.39)
+}
+function stepClear(a,b){
+ const count=Math.ceil(dist(a,b)/.32)
+ for(let i=1;i<=count;i++){
+  const t=i/count,x=a.x+(b.x-a.x)*t,z=a.z+(b.z-a.z)*t
+  if(nearBlocks(x,z).some(o=>inside(x,z,o,.23)))return false
+ }
+ return true
+}
+function seekPoint(a,dest,dt,pace,stop=.24){
+ let target=dest,range=dist(a,dest)
+ if(range>stop){
+  if(!a.nav||clock>=a.nav.next||dist(a.nav,dest)>3){
+   // Limit long searches to the closest 60 m of a moving destination.
+   const part=min(1,60/range)
+   let q={x:a.x+(dest.x-a.x)*part,z:a.z+(dest.z-a.z)*part}
+   const direct=stepClear(a,q)
+   a.nav={x:dest.x,z:dest.z,next:clock+(direct?.22:1.05),path:direct?[]:squadPath(a,q)}
+  }
+  let path=a.nav.path
+  while(path.length&&dist(a,path.at(-1))<.32)path.pop()
+  if(path.length)target=path.at(-1)
+ }
+ let d=dist(a,target),speed=range>stop?min(pace,d/max(dt,.0001)):0
+ const f=1-Math.exp(-dt*12)
+ let v=a.velocity
+ const vx=(target.x-a.x)*speed/max(.001,d),vz=(target.z-a.z)*speed/max(.001,d)
+ v.x+=(vx-v.x)*f;v.z+=(vz-v.z)*f
+ if(d<.6&&target!==dest){v.x=vx;v.z=vz}
+ move(a,v.x*dt,v.z*dt)
+}
+function shadowPlayer(a,dt){
+ const side=(a===team[0]?-1:1)*2.12
+ const ahead=a.target?.hp>0?1.9:3.55
+ let slot={x:p.x+side*cos(yaw)-ahead*sin(yaw),z:p.z-side*sin(yaw)-ahead*cos(yaw)}
+ if(abs(slot.x)>318||abs(slot.z)>318||nearBlocks(slot.x,slot.z).some(o=>inside(slot.x,slot.z,o,.4)))slot={x:p.x,z:p.z}
+ const d=dist(a,p)
+ seekPoint(a,slot,dt,d>11?9.3:min(7.7,1.3+dist(slot,a)*1.25),slot.x===p.x&&slot.z===p.z?1.65:.4)
+}
+function takeCover(a,from){
+ if(a.state||!from||a.hp<=0)return
+ a.suppressed=clock+1.6+.34*(a.number%5)
+ a.alert=clock+5
+ a.interest={x:from.x,z:from.z}
+ if(a.nextHide>clock||a.ally&&order!=='follow')return
+ a.nextHide=clock+3.1
+ let best=0,cover=null
+ for(let b of nearBlocks(a.x,a.z)){
+  if(b.h<ground(a.x,a.z)+.9||b.w+b.d<1.6)continue
+  let dx=b.x-from.x,dz=b.z-from.z
+  for(let side of [-.38,0,.38]){
+   const x=b.x+(abs(dx)>abs(dz)?Math.sign(dx)*(b.w/2+.63):b.w*side)
+   const z=b.z+(abs(dx)>abs(dz)?b.d*side:Math.sign(dz)*(b.d/2+.63))
+   let pos={x,z},d=dist(pos,a)
+   if(d>7||d<.5||max(abs(x),abs(z))>318||!stepClear(a,pos))continue
+   if(clear(from,pos,lineHeight(from),ground(x,z)+1.01))continue
+   let score=9-d+(clear(pos,from,ground(x,z)+1.53,lineHeight(from))?3:0)
+   if(score>best){best=score;cover=pos}
+  }
+ }
+ if(cover){a.cover=cover;a.nav=null}
+}
+function reportShot(origin,dir,range){
+ for(let a of units){
+  if(a.ally||a.state||a.hp<=0)continue
+  let dx=a.x-origin.x,dz=a.z-origin.z,along=dx*dir.x+dz*dir.z
+  if(along<0||along>min(range+1.4,44))continue
+  if(hypot(dx-along*dir.x,dz-along*dir.z,lineHeight(a)-origin.y-along*dir.y)<1.9&&clear(p,a,origin.y,lineHeight(a)))takeCover(a,p)
+ }
+}
+function fieldMovement(a,d,dt){
+ const suppressed=a.suppressed>clock,reloading=a.reloadUntil>clock
+ const hiding=suppressed&&a.cover&&(!a.ally||order==='follow')
+ const crouching=suppressed||reloading||a.ally&&stance&&d<8||a.target&&a.target.hp>0&&a.number%3===0&&d>8
+ a.duck+=((crouching?1:0)-a.duck)*(1-Math.exp(-dt*6.6))
+ if(a.target&&(a.target.hp<=0||a.target.state||dist(a,a.target)>32||a.lastShot+2.85<clock))a.target=null
+ let step=dt*(a.limp?.42:1)
+ if(hiding){seekPoint(a,a.cover,step,3.8,.29);return}
+ if(a.ally){
+  if(order==='follow')shadowPlayer(a,step)
+  else followOrders(a,step)
+ }else if(a.advance&&d>4)seekPoint(a,p,step,2.4,3.75)
+ else if(!suppressed&&!reloading&&d<25&&d>3){
+  let angle=time*.82+a.number*1.04
+  let speed=a.target?.64:1.04
+  let x=(p.x-a.x)/max(.1,d),z=(p.z-a.z)/max(.1,d)
+  const strafe=sin(angle)*speed,forward=d<10?-.24:d>18?.54:.04
+  move(a,(x*forward+z*strafe)*step,(z*forward-x*strafe)*step)
+ }
+}
+function triggerUnit(a){
+ a.lastShot=clock;a.rounds--
+ if(a.rounds<=0){
+  a.reloadUntil=clock+2.65
+  a.rounds=6+a.number%4;a.cd=2.85
+  if(dist(p,a)<12)contact(1170,.16,.098)
+ }
+}
+function soldierDown(a){
+ if(!a.ally||a.state||a.wasRescued)return false
+ a.startCrouch=a.duck
+ a.state='aid';a.hp=1;a.burst=0;a.target=null;a.fallAt=clock;a.deadline=clock+32
+ a.tag.material.color.setHex(0xffcc66)
+ notifyPilot(a.name+' ранен · подойди с аптечкой',3)
+ tone(470,270,.27,.12)
+ return true
+}
+function aidStatus(){
+ const wounded=team.filter(a=>a.state==='aid').sort((a,b)=>dist(p,a)-dist(p,b))
+ for(let a of wounded)if(clock>=a.deadline){
+  a.wasRescued=true;a.hp=0;a.state='down';dropRifle(a);startFall(a,.2,1)
+ }
+ const nearest=wounded.find(a=>a.state==='aid')
+ aidInfo.hidden=!nearest
+ if(nearest)aidInfo.textContent=nearest.name+'  ·  '+Math.ceil(dist(p,nearest))+' м  /  '+Math.ceil(nearest.deadline-clock)+' с'
+ return nearest
+}
+function assist(a){
+ if(!med||a.state!=='aid'||dist(a,p)>3.2||!clear(p,a,lineHeight(p),ground(a.x,a.z)+.88))return
+ med--;a.state=null;a.wasRescued=true;a.hp=115;a.duck=1;a.limp=0;a.weakArm=false
+ a.cd=1;a.nav=null;a.tag.material.color.setHex(0x67edff)
+ a.a.children[5].visible=true;a.callUntil=clock+1.3
+ notifyPilot(a.name+' снова в строю',2);tone(415,670,.18,.1)
+}
+function aidPose(a,h,d){
+ const o=a.a,k=sm((clock-a.fallAt)/.76)
+ o.position.set(a.x,h-.417*k-(.032+.363*a.startCrouch)*(1-k),a.z)
+ o.children[0].rotation.set(-.37*k,0,.135*k);anchorChest(o)
+ for(let i=0;i<2;i++){
+  const thigh=o.children[i+1],arm=o.children[i+3]
+  freeHand(arm,false);thigh.children[1].children[1].rotation.set(i?.11:1.04*k,0,0)
+  thigh.rotation.set((i?1.41:.13)*k,0,(i?.11:-.14)*k)
+  thigh.children[1].rotation.x=-1.52*k
+  arm.rotation.set(i?.49:.1,0,i?.23:-.38)
+  arm.children[1].rotation.set(i?.22:.41,0,i?-1.49:.17)
+ }
+ const rifle=o.children[5]
+ // Hold the receiver against the chest as the wounded soldier kneels.
+ const pivot=new V(.117,1.43,-.57)
+ rifle.quaternion.copy(o.children[0].quaternion).multiply(new T.Quaternion().setFromEuler(new T.Euler(-.56,-1.35,-.15,'YXZ')))
+ rifle.position.set(.03,1.23,-.375).applyQuaternion(o.children[0].quaternion).add(o.children[0].position).sub(pivot.applyQuaternion(rifle.quaternion))
+ rifle.children[1].position.set(.117,1.36,-.482);rifle.children[1].rotation.z=0
+ const head=o.children[0].children[1]
+ head.rotation.set(-.21*k+.05*sin(clock*4),-.14,0)
+ animateFace(a,head,d,.22)
+ a.tag.visible=d<60;a.tag.position.set(a.x,h+1.65,a.z)
+ a.shade.position.set(a.x,h+.05,a.z)
+}
+
+// One reserve rifleman can fill an empty position when a sector is secured.
+let reserveAvailable=true
+function squadEntry(x,z,slot,distance){
+ for(let k=0;k<36;k++){
+  const theta=yaw+(slot?1:-1)*.52+2.39996*k
+  const dx=x+(distance+.11*k)*sin(theta),dz=z+(distance+.11*k)*cos(theta)
+  const point={x:dx,z:dz}
+  if(max(abs(dx),abs(dz))>317||nearBlocks(dx,dz).some(o=>inside(dx,dz,o,.56)))continue
+  if(units.some(o=>o.hp>0&&dist(point,o)<1.12)||!stepClear(point,{x,z}))continue
+  return point
+ }
+ return null
+}
+function callReserve(){
+ if(!reserveAvailable)return
+ const slot=team.findIndex(a=>a.state==='down')
+ if(slot<0)return
+ const rally=squadEntry(p.x,p.z,slot,7)
+ if(!rally)return
+ unit(rally.x,rally.z,true,stage,2)
+ const a=units.at(-1)
+ team[slot]=a
+ if(order==='point'&&rallyPoint)a.route=squadPath(a,rallyPoint)
+ reserveAvailable=false
+ notifyPilot('Ветер присоединился к отряду',3)
+ tone(480,690,.24,.086)
+}

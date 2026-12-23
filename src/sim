@@ -16,7 +16,7 @@ if(weapon!==2){
  if(d.hp<=0||d.retired)continue
  let v=new V(d.x,d.y,d.z).sub(C.position),t=v.dot(aim);v.addScaledVector(aim,-t)
  if(t>0&&t<best&&v.length()<.79+.012*t&&clear(p,d,C.position.y,d.y)){target=d;best=t}}
- ejectBrass();if(!target)strike(aim)
+ reportShot(C.position,aim,best);ejectBrass();if(!target)strike(aim)
  tone(weapon?186:137,37,.21,.23)
  if(target?.rig){droneDamage(target);return}}
 if(target){damageAt(target,bodyHit,weapon);hit=.18}
@@ -50,21 +50,12 @@ if(a.hp<=0||a.state)continue
 a.cd-=dt;a.ox=a.x;a.oz=a.z
 let d=dist(p,a)
 if(!a.ally&&d>48)continue
-let strideTime=dt*(a.limp?.38:1)
-if(a.ally){
-if(order!=='follow')followOrders(a,strideTime)
-else{
-let side=(a===units[0]?-1:1)*2.12,tx=p.x+side*cos(yaw)-4.5*sin(yaw),tz=p.z-side*sin(yaw)-4.5*cos(yaw)
-if(d>11){let u=p.x+side*cos(yaw)+3*sin(yaw),v=p.z-side*sin(yaw)+3*cos(yaw);if(max(abs(u),abs(v))<limit&&!blocks.some(o=>inside(u,v,o,.27))){a.x=u;a.z=v}}
-move(a,(tx-a.x)*strideTime*1.6,(tz-a.z)*strideTime*1.6)
-}}else if(a.advance&&d>3)move(a,(p.x-a.x)/d*strideTime*2.34,(p.z-a.z)/d*strideTime*2.34)
-else if(d<23&&d>3)move(a,strideTime*sin(time+a.z)*.65,strideTime*(p.z-a.z)/d*.48)
-if(a.limp&&d<=3&&!a.ally)move(a,.19*dt*sin(time),.19*dt*cos(time))
+fieldMovement(a,d,dt)
 if(a.cd<=0){
-let b=(a.ally?units.filter(o=>!o.ally):[p,...units.filter(o=>o.ally)]).filter(o=>o.hp>0&&!o.state&&dist(a,o)<(a.ally?21:23)&&(o===p?clear(a,o,ground(a.x,a.z)+1.45,ground(p.x,p.z)+eyeHeight-.1):clear(a,o))).sort((u,v)=>dist(a,u)-dist(a,v))[0]
+let b=(a.ally?units.filter(o=>!o.ally):[p,...units.filter(o=>o.ally)]).filter(o=>o.hp>0&&!o.state&&dist(a,o)<(a.ally?21:23)&&clear(a,o,lineHeight(a),lineHeight(o))).sort((u,v)=>dist(a,u)-dist(a,v))[0]
 a.cd=b?(a.ally?1.35:1.7)+rand():.34
-if(b){a.target=b;shotSound(0,d,Math.sin(yaw-Math.atan2(p.x-a.x,p.z-a.z)));a.burst=.12;if(rand()<(a.weakArm?.39:.74)){if(b===p){b.hp-=7;hurt=.38}else hurtUnit(b,a.ally?25:7,a)}
-let tr=new T.Line(new T.BufferGeometry().setFromPoints([a.a.position.clone().add(new V(0,1.42,0)),new V(b.x,ground(b.x,b.z)+(b===p?eyeHeight-.1:1.2),b.z)]),new T.LineBasicMaterial({color:0xffcd6b}));S.add(tr);setTimeout(()=>{S.remove(tr);tr.geometry.dispose();tr.material.dispose()},85)}
+if(b){a.target=b;triggerUnit(a);shotSound(0,d,Math.sin(yaw-Math.atan2(p.x-a.x,p.z-a.z)));a.burst=.12;if(rand()<(a.weakArm?.39:.74)*(a.suppressed>clock?.64:1)){if(b===p){b.hp-=7;hurt=.38}else hurtUnit(b,a.ally?25:10,a)}
+let tr=new T.Line(new T.BufferGeometry().setFromPoints([new V(a.x,lineHeight(a),a.z),new V(b.x,lineHeight(b),b.z)]),new T.LineBasicMaterial({color:0xffcd6b}));S.add(tr);setTimeout(()=>{S.remove(tr);tr.geometry.dispose();tr.material.dispose()},85)}
 }}
 if(airMode&&p.hp<before)changeView(true)
 if(p.hp<=0)return end('ОТРЯД ОТСТУПИЛ','Используй укрытия и аптечки.')
@@ -72,7 +63,7 @@ let n=units.filter(a=>!a.ally&&!a.state&&a.zone===stage&&a.hp>0).length
 if(missionStep(dt,n)){
 markStage()
 if(stage===goals.length-1)return end(chosen<0?'МЫС ВЗЯТ':'ЭВАКУАЦИЯ ЗАВЕРШЕНА',(chosen<0?'Все рубежи под контролем отряда. ':routes[chosen][0]+' · все 5 этапов пройдены. ')+'Пленных — '+prisoners+'. Сбито дронов — '+droneDown+'.')
-goal=goals[++stage];refreshBeacon();n=units.filter(a=>!a.ally&&!a.state&&a.zone===stage&&a.hp>0).length;med++;p.hp=min(100,p.hp+35)}
+goal=goals[++stage];refreshBeacon();callReserve();n=units.filter(a=>!a.ally&&!a.state&&a.zone===stage&&a.hp>0).length;med++;p.hp=min(100,p.hp+35)}
 let focus=airMode?eye:p
 let bearing=Math.atan2(focus.x-goal.x,focus.z-goal.z)-(airMode?airYaw:yaw)
 battery.textContent=(airMode?'Назад · ':'')+Math.floor(charge)+'%'
@@ -80,7 +71,7 @@ altitude.textContent='ВЫСОТА '+Math.round(eye.y-g0(eye.x,eye.z))+' м   / 
 alertBox.textContent=warning
 alertBox.hidden=!warning
 
-task.innerHTML=(stage+1)+' / '+goals.length+'　'+goal.name+'　'+Math.ceil(dist(focus,goal))+' м <span style="display:inline-block;color:#ffc262;transform:rotate('+(-bearing)+'rad)">↑</span><br><small>'+(chosen>=0&&currentJob()!=='S'?routes[chosen][0].toUpperCase():n?'ЦЕЛЕЙ '+n:'К ФЛАГУ')+'　ОТРЯД '+units.filter(a=>a.ally&&a.hp>0).length+'</small>'
+task.innerHTML=(stage+1)+' / '+goals.length+'　'+goal.name+'　'+Math.ceil(dist(focus,goal))+' м <span style="display:inline-block;color:#ffc262;transform:rotate('+(-bearing)+'rad)">↑</span><br><small>'+(chosen>=0&&currentJob()!=='S'?routes[chosen][0].toUpperCase():n?'ЦЕЛЕЙ '+n:'К ФЛАГУ')+'　ОТРЯД '+units.filter(a=>a.ally&&a.hp>0&&!a.state).length+'</small>'
 life.textContent='✚ '+Math.ceil(p.hp);bar.style.width=p.hp+'%';doses.textContent=med
 count.innerHTML=weapon===2?'НОЖ':'<strong>'+mag[weapon]+'</strong> / '+capacity[weapon];reload.hidden=weapon===2
 msg.textContent=timer?'ПЕРЕЗАРЯДКА '+timer.toFixed(1):!mag[weapon]?'ПУСТО • R':''
@@ -102,7 +93,7 @@ if(chosen>=0){
  c.stroke();c.restore()
 }
 for(let a of [...units,...goals,p]){if(a.hp<=0||a.state==='prisoner')continue;if(a.a&&!a.ally&&!(a.seen>clock)&&dist(p,a)>29&&!wide)continue;let flag=goals.includes(a)
-if(flag&&a!==goal&&!wide)continue;c.fillStyle=a===p?'white':flag?(a===goal?'#ffbf43':goals.indexOf(a)<stage?'#45e2a7':'#d0d5cf'):a.state==='yield'?'#ffffff':a.ally?'#52edff':a.seen>clock?'#ffbf43':'#fe6249'
+if(flag&&a!==goal&&!wide)continue;c.fillStyle=a===p?'white':flag?(a===goal?'#ffbf43':goals.indexOf(a)<stage?'#45e2a7':'#d0d5cf'):a.state==='aid'?'#ffcd5b':a.state==='yield'?'#ffffff':a.ally?'#52edff':a.seen>clock?'#ffbf43':'#fe6249'
 let r=(flag?10:wide?3:7)/scale
 if(flag){c.fillRect(a.x-r,a.z-r,r*2,r*2);if(wide){c.font='bold 14px Arial';c.fillText((goals.indexOf(a)+1)+' '+a.name,min(211,a.x+9),a.z-16)}}else{c.beginPath();c.arc(a.x,a.z,r,0,7);c.fill()}}
 for(let a of [eye,...swarm]){if(wide&&a!==eye&&dist(a,p)>70)continue;

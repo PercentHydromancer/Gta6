@@ -1,29 +1,3 @@
-// Compact indexed MakeHuman hm08 head (CC0). All measurements are in metres.
-const headSource=Uint8Array.from(atob('__HEAD__'),c=>c.charCodeAt(0)).buffer
-function humanFace(v,ally){
- const count=new DataView(headSource).getUint32(0,true),raw=new Int16Array(headSource,4,count)
- const indices=new Uint16Array(headSource,4+count*2)
- const geom=new T.BufferGeometry,points=[],colors=[]
- const base=new T.Color([0xc68966,0xae795a,0xb87957,0x985d41,0xcd926d,0xb87b58][v+3*Number(ally)])
- for(let i=0;i<count;i+=3){
-  let x=raw[i]/10000,y=raw[i+1]/10000,z=raw[i+2]/10000
-  const jaw=sm((-y-.29)*2),lip=sm(1-abs(y+.69)*10)*sm(1-abs(x)*3.92)*sm((-z-.76)*8)
-  const stubble=sm((-y-.56+abs(x)*.27)*5)*sm((-z+.06)*3)*(v===0?.61:.37)
-  const temple=sm((abs(x)-.45)*4)*sm((y+.18)*5)
-  const shade=(1-stubble)*(1-.67*temple)*(1-.35*sm((y+.18)*3.4))*(.97+.043*sin(x*230+y*455))
-  const color=base.clone().multiplyScalar(shade).lerp(new T.Color(0x8e5040),lip*.81)
-  const nostrils=sm(1-abs(abs(x)-.089)*16)*sm(1-abs(y+.467)*24)*sm((-z-.92)*12)
-  color.multiplyScalar((1-.83*nostrils)*(1-.48*sm(1-abs(y+.685)*49)*lip))
-  colors.push(color.r,color.g,color.b)
-  points.push(x*(.116+v*.003)*(1+jaw*(v===0?.19:.11)),y*.111-.031,z*.116-.004)
- }
- geom.setAttribute('position',new T.Float32BufferAttribute(points,3))
- geom.setAttribute('color',new T.Float32BufferAttribute(colors,3))
- geom.setIndex(new T.BufferAttribute(indices,1));geom.computeVertexNormals()
- const face=new T.Mesh(geom,new T.MeshStandardMaterial({vertexColors:true,roughness:.77}))
- face.name='face'
- return face
-}
 // Soft seams around pockets and fabric edges, keeping flat equipment panels flat.
 const seamCache=new Map
 function soften(w,h,d){
@@ -49,12 +23,27 @@ function tailor(group){
  if(o.geometry===cube&&min(x,y,z)>.024&&max(x,y,z)>.068)o.geometry=soften(x,y,z)
  }
 }
+function cord(parent,color,radius,points){
+ const spline=new T.CatmullRomCurve3(points.map(([x,y,z])=>new V(x,y,z)))
+ return piece(parent,0,0,0,1,1,1,color,new T.TubeGeometry(spline,points.length*3,radius,7,false))
+}
 function headGear(cloth,vest,patch,variant,ally){
+ const face=humanFace(variant,ally)
  const h=new T.Group,add=(...args)=>piece(h,...args)
  // Helmet rim, curved shell, webbing and rear counterweight
  sculpt(h,cloth,[[-.006,.115,.137],[.011,.122,.144],[.049,.113,.138],[.078,.099,.123],[.095,.072,.091],[.106,.035,.053],[.108,.012,.014]],24,.94)
  sculpt(h,0x282921,[[-.012,.118,.143,-.004],[.002,.122,.148,-.005],[.009,.12,.145,-.004]],24,.95)
  sculpt(h,vest,[[.014,.121,.146],[.029,.12,.144]],24,.95)
+ for(let j=0;j<20;j++){
+  const t=j*.31416
+  add(.121*sin(t),.019,.146*cos(t),.016,.005,.003,0x766f52,cube,0,t)
+ }
+ for(let s of [-1,1]){
+  add(.069*s,.04,-.118,.021,.013,.019,black,ball)
+  add(.07*s,.041,-.122,.016,.01,.015,steel,ball)
+  add(.078*s,.046,-.086,.034,.031,.023,vest,ball,-.27,.33*s)
+  for(let n=0;n<3;n++)add(s*(.055+.012*n),.021,-.131+.01*n,.006,.014,.009,black)
+ }
  add(0,.028,.147,.098,.064,.031,strap)
  add(0,.03,.164,.064,.022,.009,patch)
  add(0,.036,-.146,.062,.077,.014,black,cube,-.17)
@@ -63,28 +52,111 @@ function headGear(cloth,vest,patch,variant,ally){
   add(.019*s,.043,-.167,.006,.046,.008,0x161919)
   add(.112*s,.019,.006,.016,.036,.127,strap)
   for(let k=0;k<5;k++)add(.121*s,.017,-.04+.021*k,.007,.014,.009,steel)
-  // Headset, chin straps, curved ballistic eyewear
+  // Ear cups and helmet rail clips
   add(.096*s,-.056,.006,.049,.123,.087,black,ball)
   add(.111*s,-.054,.004,.035,.096,.075,vest,ball)
   add(.109*s,-.019,.029,.014,.085,.013,black,cube,-.37)
-  add(.075*s,-.099,-.042,.014,.122,.022,strap,cube,.68,0,-.4*s)
-  add(.049*s,-.142,-.078,.015,.072,.019,black,cube,.73,0,-.44*s)
-  add(.082*s,-.039,-.059,.016,.022,.108,black,cube,0,-.22*s)
-  add(.042*s,-.033,-.099,.094,.049,.034,black,ball,0,-.235*s)
-  add(.042*s,-.033,-.107,.085,.042,.032,variant===1?0x493321:0x21343a,ball,0,-.235*s)
-  add(.038*s,-.024,-.123,.045,.003,.004,0x93b4ba,ball,0,-.226*s)
+  add(.124*s,-.051,.004,.014,.072,.054,strap,ball)
+  add(.127*s,-.041,.004,.014,.047,.044,0x353934,ball)
+  for(let n=0;n<3;n++)add(.133*s,-.031-n*.009,.002,.006,.003,.027,black)
+  cord(h,black,.003,[[.117*s,.019,.053],[.114*s,.003,.064],[.122*s,-.024,.05],[.117*s,-.054,.031]])
+  cord(h,strap,.007,[[s*.096,.001,-.034],[s*.078,-.027,-.03],[s*.071,-.059,-.035]])
+  add(s*.074,-.07,-.04,.012,.026,.023,strap,cube,.35)
+  add(s*.079,-.067,-.042,.006,.01,.013,0x67634f,cube,.35)
+  // Fit each webbing edge to the cheek of this particular mesh.
+  const strip=[],normals=[],indices=[]
+  const ray=new T.Raycaster()
+  for(let n=0;n<=22;n++){
+   const t=n/22,y=-.032-t*.117,z=-.025-.044*t
+   for(const edge of [-1,1]){
+    ray.set(new V(.18*s,y,z+edge*.008),new V(-s,0,0))
+    let point=ray.intersectObject(face,false)[0]?.point||new V(s*(.087-.044*t),y,z+edge*.008)
+    point.x+=s*.0025
+    strip.push(...point.toArray());normals.push(.82*s,-.14,-.38)
+   }
+   const k=n*2
+   if(n)indices.push(k-2,k-1,k,k,k-1,k+1,k,k-1,k-2,k+1,k-1,k)
+  }
+  const geo=new T.BufferGeometry
+  geo.setAttribute('position',new T.Float32BufferAttribute(strip,3))
+  geo.setAttribute('normal',new T.Float32BufferAttribute(normals,3));geo.setIndex(indices)
+  add(0,0,0,1,1,1,strap,geo)
   if(variant===1)add(s*.077,.069,.012,.026,.038,.131,strap)
  }
- add(0,-.032,-.117,.025,.011,.018,black)
+
  add(0,.069,-.118,.041,.05,.028,strap,cube,-.35)
  for(let i=0;i<3;i++)add(0,.054+i*.009,-.163,.033,.004,.011,black)
  add(0,.011,-.15,.093,.009,.009,strap)
- add(-.089,-.096,-.062,.008,.009,.148,black,cube,.39,.34)
- add(-.055,-.122,-.13,.041,.023,.023,0x262728,ball)
- if(variant===1){
-  sculpt(h,0x373934,[[-.176,.059,.064,-.028],[-.142,.077,.084,-.033],[-.101,.084,.103,-.029],[-.08,.083,.097,-.03]],20,.9)
-  for(let k=0;k<4;k++)add(0,-.093-k*.009,-.132+k*.002,.048,.004,.004,black)
+ // Hinged boom and foam windscreen have a common end point.
+ add(-.125,-.071,-.018,.024,.021,.022,0x363834,round,0,0,1.571)
+ cord(h,0x232524,.0036,[[-.128,-.072,-.018],[-.126,-.091,-.057],[-.104,-.107,-.101],[-.077,-.118,-.119],[-.052,-.122,-.12]])
+ cord(h,0x494639,.0026,[[.100,.055,.006],[.057,.096,.008],[0,.11,.015],[-.057,.096,.008],[-.100,.055,.006]])
+ if(variant===0){
+  for(const x of [-.043,.043])cord(h,strap,.003,[[x,.019,-.14],[x,.078,-.105],[x,.1,-.034],[x,.093,.069],[x,.016,.138]])
+ }else if(variant===2){
+  for(let j of [-1,1]){
+   add(.101*j,.044,-.061,.014,.033,.062,strap,cube,.15,-j*.31,-j*.21)
+   add(.109*j,.046,-.06,.006,.01,.028,0xa9986a,cube,.15,-j*.31,-j*.21)
+  }
  }
- tailor(h);join(h);h.add(humanFace(variant,ally))
+
+ add(-.055,-.122,-.12,.031,.018,.018,0x262728,ball)
+ tailor(h);join(h);h.add(face)
  h.name='helmet';h.position.set(0,1.702,-.068);return h
+}
+// The ankle is a separate joint, so the sole can hold the slope through a step.
+function makeBoot(side){
+ const o=new T.Group,leather=0x433d32
+ o.position.y=-.44
+ sculpt(o,0x1d1e1a,[[-.069,.078,.139,-.055],[-.063,.087,.157,-.063],[-.05,.087,.157,-.063],[-.041,.083,.15,-.063]],24,.58)
+ sculpt(o,leather,[[-.045,.084,.152,-.063],[-.011,.082,.149,-.062],[.016,.078,.13,-.048],[.036,.075,.097,-.017],[.075,.074,.085],[.137,.079,.084],[.155,.074,.081]],24,.71)
+ sculpt(o,black,[[-.04,.084,.051,-.169],[-.021,.084,.052,-.168],[.001,.076,.041,-.165],[.012,.063,.029,-.156]],18,.65)
+ sculpt(o,0x302d28,[[.088,.077,.085],[.11,.081,.089],[.133,.082,.089],[.155,.078,.084]],16)
+ for(let t of [-1,1]){
+  for(let n=0;n<6;n++)piece(o,t*.044,-.071,.054-n*.044,.069,.014,.029,black,cube,0,-t*.21)
+  for(let n=0;n<5;n++){
+   const y=.023+n*.022,z=-.086-.053*Math.exp(-n*.84)
+   piece(o,t*.038,y,z+.006,.013,.013,.011,steel,round,1.57)
+   piece(o,0,y+.004,z,.087,.006,.008,0x978264,cube,0,0,t*.16)
+  }
+  piece(o,.078*t,.016,.009,.009,.041,.093,0x302c25,cube,.76)
+ }
+ join(o);return o
+}
+// The natural pose points along -Y. Palms can relax independently of the sleeve.
+function makeHand(j){
+ const wrist=new T.Group,grasp=new T.Group,open=new T.Group
+ wrist.position.y=-.323;wrist.add(grasp,open);open.visible=false
+ const pad=0x464537,rubber=0x242723
+ for(let g of [grasp,open]){
+  const support=j<0&&g===grasp
+  piece(g,0,.052,0,.098,.107,.099,rubber,ball)
+  piece(g,0,0,0,.075,.13,.117,0x38392d,ball)
+  piece(g,j*.031,-.01,0,.018,.062,.089,rubber,ball)
+  for(let n=0;n<4;n++){
+   const z=-.039+.026*n,len=[.083,.091,.085,.066][n]
+   piece(g,j*.026,-.036,z,.029,.035,.024,pad,ball)
+   if(g===open){
+    piece(g,0,-.044-len*.41,z+(n-1.5)*.004,.025,len+.023,.025,pad,ball,0.12*(1.5-n),0,-j*.07)
+    piece(g,-.006*j,-.044-len*.86,z+(n-1.5)*.009,.025,.038,.024,rubber,ball)
+   }else{
+    piece(g,-j*.009,-.052,z,.076,.034,.027,pad,ball)
+    piece(g,-j*.058,-.048,z,.058,.031,.026,rubber,ball,0,0,-.31*j)
+    piece(g,-j*.086,-.023,z,.03,.063,.027,pad,ball,0,0,-.16*j)
+   }
+  }
+  piece(g,-.02*j,.021,.047,.045,.085,.039,pad,ball,.45,0,-.38*j)
+  piece(g,-.043*j,.012,.058,.055,.032,.033,rubber,ball)
+  if(g===grasp){
+   if(support)g.rotation.z=Math.PI*.32
+   else g.rotation.x=-1.42
+  }else g.rotation.y=-j*1.35
+  join(g)
+ }
+ return wrist
+}
+function freeHand(arm,raised){
+ const wrist=arm.children[1].children[1]
+ wrist.children[0].visible=false;wrist.children[1].visible=true
+ wrist.rotation.set(raised?-.065:.09,0,0)
 }

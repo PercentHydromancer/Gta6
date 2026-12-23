@@ -222,21 +222,66 @@ let units=[],p={x:0,z:65,hp:100},dist=(a,b)=>hypot(a.x-b.x,a.z-b.z)
 const fabric=0x5c6048,armor=0x464936,strap=0x303123,black=0x1c1e1d,steel=0x3a4042
 function piece(parent,x,y,z,w,h,d,col,geo=cube,rx=0,ry=0,rz=0){
 let a=new T.Mesh(geo,new T.MeshLambertMaterial({color:col}));a.position.set(x,y,z);a.scale.set(w,h,d);a.rotation.set(rx,ry,rz);parent.add(a);return a}
+// Shared vertex data, separate index lists. The near mesh is restored on
+// approach. A two-metre hysteresis avoids toggling at the threshold.
+const bodyLevels=new WeakMap
+function soldierDetail(a,d){
+ const range=lightMode?12:22
+ const far=d>(a.distant?range-2:range)
+ if(a.distant===far)return
+ a.distant=far
+ a.a.traverse(part=>{
+  if(!part.isMesh)return
+  let levels=bodyLevels.get(part.geometry)
+  if(levels)part.geometry=far?levels.far:levels.near
+ })
+}
 function join(g){
-let verts=[],norms=[],colors=[],v=new V
+let verts=[],norms=[],colors=[],indices=[],v=new V
+const shade=[],coarse=[]
+const bounds=g.children.map(mesh=>{
+ mesh.updateMatrix()
+ if(!mesh.geometry.boundingBox)mesh.geometry.computeBoundingBox()
+ return mesh.geometry.boundingBox.clone().applyMatrix4(mesh.matrix)
+})
+let component=0
 for(let a of g.children){a.updateMatrix();let m=new T.Matrix3().getNormalMatrix(a.matrix),b=a.geometry,idx=b.index,c=a.material.color
-for(let i=0;i<(idx?idx.count:b.attributes.position.count);i++){let k=idx?idx.getX(i):i
+const box=bounds[component++]
+const occluders=bounds.filter(b=>b!==box&&b.distanceToPoint(box.getCenter(new V))<.055+box.getSize(new V).length()/2&&
+ (b.max.x-b.min.x)+(b.max.y-b.min.y)+(b.max.z-b.min.z)>.072)
+const offset=verts.length/3
+const section=indices.length
+for(let i=0;i<(idx?idx.count:b.attributes.position.count);i++)indices.push(offset+(idx?idx.getX(i):i))
+const extents=box.getSize(new V).toArray().sort((x,y)=>y-x)
+if(extents[0]>.125||extents[1]>.061)for(let k=section;k<indices.length;k++)coarse.push(indices[k])
+for(let k=0;k<b.attributes.position.count;k++){
 v.fromBufferAttribute(b.attributes.position,k).applyMatrix4(a.matrix);verts.push(v.x,v.y,v.z)
-v.fromBufferAttribute(b.attributes.normal,k).applyNormalMatrix(m);norms.push(v.x,v.y,v.z);colors.push(c.r,c.g,c.b)}}
+v.fromBufferAttribute(b.attributes.normal,k).applyNormalMatrix(m);norms.push(v.x,v.y,v.z);colors.push(c.r,c.g,c.b)
+const x=verts.at(-3)+.014*v.x,y=verts.at(-2)+.014*v.y,z=verts.at(-1)+.014*v.z
+let ambient=0
+for(const b of occluders){
+ const d=max(0,b.min.x-x,x-b.max.x,b.min.y-y,y-b.max.y,b.min.z-z,z-b.max.z)
+ if(d<.029)ambient+=1-d/.029
+}
+shade.push(.55+.45/(1+.53*ambient))}}
 let geo=new T.BufferGeometry
 for(let [n,data] of [['position',verts],['normal',norms],['color',colors]])geo.setAttribute(n,new T.Float32BufferAttribute(data,3))
+geo.setAttribute('occlusion',new T.Float32BufferAttribute(shade,1))
+geo.setIndex(indices)
+if(coarse.length&&coarse.length<indices.length*.92){
+ const far=new T.BufferGeometry()
+ for(const key of Object.keys(geo.attributes))far.setAttribute(key,geo.attributes[key])
+ far.setIndex(coarse)
+ const pair={near:geo,far}
+ bodyLevels.set(geo,pair);bodyLevels.set(far,pair)
+}
 g.clear()
 let fabricMat=new T.MeshLambertMaterial({vertexColors:true})
 fabricMat.onBeforeCompile=s=>{
 Object.assign(s.uniforms,details)
 s.fragmentShader='uniform sampler2D uniformTex,uniformRelief,glovesTex,glovesRelief,hardwareTex,hardwareRelief;\n'+s.fragmentShader
-s.vertexShader='varying vec3 modelPoint;\n'+s.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nmodelPoint=position;')
-s.fragmentShader='varying vec3 modelPoint;\n'+s.fragmentShader.replace('#include <color_fragment>',`#include <color_fragment>
+s.vertexShader='attribute float occlusion; varying float contactAO;varying vec3 modelPoint;\n'+s.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nmodelPoint=position;contactAO=occlusion;')
+s.fragmentShader='varying float contactAO;varying vec3 modelPoint;\n'+s.fragmentShader.replace('#include <color_fragment>',`#include <color_fragment>
 vec3 v=modelPoint;
 vec2 uv=vec2(v.x+v.z*.68,v.y+v.z*.41);
 bool textile=vColor.r>vColor.b*1.14&&vColor.g>vColor.b*1.09&&vColor.r<.32;
@@ -255,7 +300,8 @@ pat=texture2D(hardwareTex,microUV).rgb;relief=texture2D(hardwareRelief,microUV).
 pat=texture2D(glovesTex,microUV).rgb;relief=texture2D(glovesRelief,microUV).xy;
 }
 diffuseColor.rgb*=clamp(1.+(pat.g-.502)*.48+dot(relief-vec2(.502),vec2(.58,.54)),.52,1.5);
-diffuseColor.rgb*=.93+.14*fract(sin(dot(floor(v*390.),vec3(43.1,73.4,11.3)))*1459.13);
+diffuseColor.rgb*=contactAO;
+diffuseColor.rgb*=.91+.18*fract(sin(dot(floor(v*390.),vec3(43.1,73.4,11.3)))*1459.13);
 `)}
 g.add(new T.Mesh(geo,fabricMat))}
 //ANATOMY
@@ -269,7 +315,7 @@ for(let j of [-1,1]){
  piece(top,j*.132,1.293,.36,.027,.41,.031,0x554d39,cube,-.12)
  piece(top,j*.155,1.117,.295,.12,.19,.139,cloth,ball)
  piece(top,j*.167,1.151,.296,.111,.038,.142,strap)
- cap(j*.248,1.427,-.12,.176,.163,.223,vest)
+
  }
 sculpt(top,vest,[[1.065,.114,.075,.213],[1.11,.173,.121,.213],[1.36,.185,.121,.214],[1.46,.157,.097,.20],[1.503,.096,.074,.176]],20,.75)
 for(let j of [-1,1]){
@@ -279,17 +325,20 @@ piece(top,j*.24,1.04,.015,.117,.18,.18,strap)
 let l=new T.Group;l.position.set(j*.124,.953,0);root.add(l);legs.push(l)
 sculpt(l,cloth,[[-.46,.079,.084],[-.391,.101,.109],[-.366,.091,.097],[-.331,.107,.12],[-.18,.114,.132],[-.13,.124,.139],[-.064,.115,.143],[.04,.101,.11]],12)
 piece(l,j*.086,-.24,.02,.1,.189,.19,vest)
-piece(l,0,-.425,-.06,.181,.196,.146,strap,ball)
-piece(l,0,-.437,-.116,.153,.144,.062,black,ball)
+sculpt(l,strap,[[-.506,.057,.039,-.068],[-.48,.086,.049,-.077],[-.424,.093,.056,-.082],[-.366,.089,.059,-.079],[-.34,.073,.043,-.081]],16,.67)
+sculpt(l,0x353934,[[-.484,.045,.026,-.109],[-.459,.073,.032,-.118],[-.427,.078,.036,-.12],[-.401,.062,.032,-.119],[-.363,.076,.027,-.116]],16,.65)
+for(let t of [-1,1]){
+ piece(l,t*.063,-.456,-.143,.011,.011,.006,steel,round,1.57)
+ piece(l,t*.055,-.387,-.141,.012,.014,.006,steel,round,1.57)
+}
+for(let n=0;n<3;n++)piece(l,0,-.406-n*.016,-.155,.076,.006,.008,black,ball)
+sculpt(l,strap,[[-.36,.104,.116],[-.338,.109,.123]],16)
 piece(l,j*.085,-.25,.02,.111,.046,.2,strap)
 tailor(l);join(l)
 const calf=new T.Group;calf.position.y=-.44;l.add(calf)
 sculpt(calf,cloth,[[-.364,.069,.076],[-.287,.081,.085],[-.27,.099,.103],[-.235,.088,.089],[-.16,.101,.117,.017],[-.061,.089,.092],[.047,.078,.073]],12)
-piece(calf,0,-.35,0,.187,.217,.221,black,ball)
-piece(calf,0,-.426,-.056,.194,.13,.335,black,ball)
-piece(calf,0,-.484,-.047,.182,.047,.31,0x151615)
-for(let k=0;k<4;k++)piece(calf,0,-.324-k*.024,-.103-k*.007,.115,.011,.018,0x544d3b)
-tailor(calf);join(calf)}
+sculpt(calf,strap,[[-.343,.081,.09],[-.319,.084,.093]],16)
+tailor(calf);join(calf);calf.add(makeBoot(j))}
 for(let i=0;i<5;i++)piece(top,0,1.2+i*.045,.343,.285,.022,.02,0x665e44)
 piece(top,0,1.438,.336,.126,.068,.018,0x312f26)
 piece(top,0,1.446,.347,.094,.028,.005,patch)
@@ -297,19 +346,21 @@ piece(top,.21,1.351,.22,.068,.169,.103,black)
 piece(top,.175,1.5,.19,.014,.61,.014,black)
 for(let j of [-1,1]){
  let arm=new T.Group;arm.position.set(j*.247,1.449,-.064);root.add(arm)
- sculpt(arm,cloth,[[-.322,.064,.069],[-.247,.084,.085],[-.222,.077,.079],[-.18,.094,.092],[-.078,.096,.104],[.006,.082,.089],[.05,.049,.057]],12)
- piece(arm,j*.009,-.116,0,.188,.087,.198,patch,ball)
+ sculpt(arm,cloth,[[-.322,.064,.069],[-.247,.084,.085],[-.222,.077,.079],[-.18,.094,.092],[-.078,.096,.104],[.006,.092,.097],[.037,.078,.084],[.062,.037,.048]],12)
+ sculpt(arm,vest,[[-.178,.098,.101],[-.069,.102,.107],[-.046,.1,.104]],16)
+ piece(arm,j*.1,-.114,0,.013,.087,.121,strap)
+ piece(arm,j*.108,-.109,0,.005,.044,.091,patch)
+ for(let t of [-1,1])piece(arm,j*.108,-.143,t*.023,.009,.006,.032,0x7d7a59)
+ sculpt(arm,cloth,[[-.196,.094,.093],[-.184,.101,.099],[-.171,.094,.095]],16)
  piece(arm,0,-.281,.016,.155,.14,.181,strap,ball)
  join(arm)
  const elbow=new T.Group
  arm.add(elbow);elbow.position.y=-.306
  sculpt(elbow,cloth,[[-.241,.063,.064],[-.19,.077,.08],[-.166,.066,.07],[-.11,.082,.084],[-.056,.086,.092],[.02,.067,.077]],12)
- for(let k=0;k<4;k++)piece(elbow,j*.054,-.324,-.046+k*.031,.035,.038,.027,0x65563e,ball)
- piece(elbow,0,-.211,0,.15,.062,.157,strap,round)
- piece(elbow,0,-.298,0,.13,.169,.145,black,ball)
- for(let k=0;k<4;k++)piece(elbow,0,-.367,-.046+k*.031,.096,.073,.035,0x383728,ball)
- piece(elbow,-j*.053,-.307,-.045,.061,.099,.056,strap,ball)
- join(elbow)
+ sculpt(elbow,0x282b25,[[-.293,.042,.044],[-.268,.056,.059],[-.237,.059,.063],[-.216,.066,.071]],16)
+ sculpt(elbow,strap,[[-.256,.064,.066],[-.23,.069,.073]],16)
+ piece(elbow,j*.062,-.241,0,.015,.022,.053,black)
+ join(elbow);elbow.add(makeHand(j))
  arm.rotation.set(.85,0,j*.06)
  elbow.rotation.set(1.43,0,j<0?1.09:-.43)
 }
@@ -318,7 +369,17 @@ piece(rifle,.117,1.434,-.526,.091,.121,.81,black)
 piece(rifle,.117,1.467,-.997,.04,.33,.04,steel,round,1.571)
 for(let n=0;n<4;n++)piece(rifle,.117,1.467,-1.118-n*.018,.066,.009,.066,steel,round,1.571)
 piece(rifle,.117,1.467,-1.214,.038,.012,.038,0x08090a,round,1.571)
-piece(rifle,.117,1.305,-.487,.067,.2,.11,black)
+const magBody=new T.Group
+sculpt(magBody,0x292c2d,[[-.193,.034,.054,-.032],[-.129,.034,.057,-.012],[-.065,.034,.057,-.002],[.036,.034,.056]],16,.42)
+piece(magBody,0,-.191,-.033,.074,.017,.117,black,cube,.27)
+for(let sign of [-1,1]){
+ for(let k=0;k<3;k++){
+  const z=-.034+.031*k
+  cord(magBody,0x414545,.003,[[sign*.034,-.02,z],[sign*.034,-.1,z-.009],[sign*.034,-.176,z-.027]])
+ }
+}
+join(magBody);magBody.position.set(.117,1.36,-.482)
+
 piece(rifle,.117,1.53,-.42,.085,.146,.085,steel,round,1.571)
 piece(rifle,.117,1.53,-.452,.093,.047,.093,black,round,1.571)
 piece(rifle,.117,1.515,-.41,.063,.058,.079,black)
@@ -336,19 +397,32 @@ piece(rifle,.117,1.466,-1.154,.064,.115,.064,black,round,1.57)
 for(let j of [-1,1]){
  piece(rifle,.117+j*.046,1.438,-.748,.016,.053,.29,strap)
  for(let n=0;n<6;n++)piece(rifle,.117+j*.055,1.442,-.652-n*.036,.008,.024,.023,black)
- piece(rifle,.117+j*.032,1.288,-.495,.009,.134,.075,steel)
+ piece(rifle,.117+j*.047,1.46,-.383,.012,.018,.129,0x5b5c53)
+ piece(rifle,.117+j*.044,1.53,-.42,.022,.028,.028,black,round,0,0,1.57)
+ piece(rifle,.117+j*.052,1.408,-.295,.017,.025,.026,black,round,0,0,1.57)
+ for(let k=0;k<6;k++)piece(rifle,.117+j*.052,1.416,-.651-.036*k,.011,.007,.021,steel)
+ for(let k=0;k<4;k++)piece(rifle,.117+j*.03,1.456,-1.126-.024*k,.007,.019,.011,0x090b0b)
+ piece(rifle,.117+j*.04,1.465,-.512,.017,.032,.066,0x101514)
+ piece(rifle,.117+j*.04,1.518,-1.03,.01,.077,.032,0x1f2220,cube,0,0,j*.09)
+ piece(rifle,.117+j*.048,1.373,-.205,.014,.062,.139,0x272b27,cube,.16)
 }
 piece(rifle,.117,1.531,-.493,.061,.02,.061,0x3f7579,round,1.571)
-tailor(rifle);join(rifle)
+piece(rifle,.117,1.377,-.115,.102,.164,.043,black,cube,.15)
+piece(rifle,.117,1.545,-1.032,.008,.04,.008,steel,round)
+piece(rifle,.117,1.54,-.411,.015,.014,.015,0x8c2121)
+piece(rifle,.117,1.53,-.494,.045,.009,.045,0x295662,round,1.571)
+piece(rifle,.117,1.479,-.784,.074,.025,.278,0x262925)
+piece(rifle,.117,1.467,-.951,.052,.082,.052,0x262926,round,1.571)
+tailor(rifle);join(rifle);rifle.add(magBody)
 cap(0,.958,0,.442,.206,.32,strap)
 tailor(top);join(top);top.add(headGear(cloth,vest,patch,variant,ally));return {root,legs,top}}
 //GEAR
 let models=Array.from({length:6},(_,i)=>soldier(i>=3,i%3))
-function unit(x,z,ally=false,zone=0){
-let a=models[3*(+ally)+units.length%3].root.clone(),tag=new T.Mesh(new T.OctahedronGeometry(.076),new T.MeshBasicMaterial({color:ally?0x67edff:0xff6937}))
+function unit(x,z,ally=false,zone=0,kit=units.length%3){
+let a=models[3*(+ally)+kit].root.clone(),tag=new T.Mesh(new T.OctahedronGeometry(.076),new T.MeshBasicMaterial({color:ally?0x67edff:0xff6937}))
 let shade=new T.Mesh(slab,new T.MeshBasicMaterial({color:0x080704,map:glow,transparent:true,opacity:.8,depthWrite:false}));shade.rotation.x=-1.57;shade.scale.set(1.8,2.4,1)
 let beam=halo(x,1,z,1.15,0xffac4a);beam.visible=false
-S.add(a,tag,shade);units.push({x,z,ally,a,tag,shade,beam,zone,hp:ally?210:100,cd:rand()+1,base:x,step:0,willYield:units.length%2===0})}
+a.position.set(x,ground(x,z)-.032,z);S.add(a,tag,shade);units.push({x,z,ally,a,tag,shade,beam,zone,hp:ally?210:100,cd:rand()+1,base:x,step:0,willYield:units.length%2===0});initializeSoldier(units.at(-1),units.length-1)}
 unit(-3.95,59.4,true);unit(-.13,56.55,true)
 function patrolSpawn(x,z,id){
  for(let k=0;k<130;k++){

@@ -3,17 +3,21 @@ function dropRifle(a){
  if(a.rifle)return
  a.rifle=a.a.children[5];a.rifle.visible=false
  const box=new T.Group,mesh=a.rifle.clone()
- mesh.visible=true;mesh.position.set(-.117,-1.43,.57);box.add(mesh)
- const q=a.a.rotation.y,origin=new V(.117,1.43,-.57).applyAxisAngle(T.Object3D.DEFAULT_UP,q)
- box.position.set(a.x,ground(a.x,a.z),a.z).add(origin)
- box.rotation.order='YXZ';box.rotation.y=q
+ mesh.visible=true;mesh.rotation.set(0,0,0);mesh.position.set(-.117,-1.43,.57);box.add(mesh)
+ const q=a.a.rotation.y,origin=a.rifle.localToWorld(new V(.117,1.43,-.57))
+ box.position.copy(origin)
+ box.rotation.order='YXZ';a.rifle.getWorldQuaternion(box.quaternion)
  S.add(box)
  const side=rand()<.5?1:-1
- dropped.push({box,v:new V(side*1.14,1.31,-.86).applyAxisAngle(T.Object3D.DEFAULT_UP,q),side,at:clock,bounces:0})
+ dropped.push({box,tilt:box.rotation.x,roll:box.rotation.z,v:new V(side*1.14,1.31,-.86).applyAxisAngle(T.Object3D.DEFAULT_UP,q),side,at:clock,bounces:0})
 }
 function startFall(a,dx,dz){
  const o=a.a
- o.position.set(a.x,ground(a.x,a.z)+(a.kneelAt==null?0:-.398),a.z)
+ o.position.x=a.x;o.position.z=a.z
+ for(let i=0;i<2;i++){
+  o.children[1+i].children[1].children[1].rotation.set(.08,0,0)
+  freeHand(o.children[3+i],false)
+ }
  o.updateMatrixWorld(true)
  const nodes=[],links=[],parts=[],kick=new V(dx,.04,dz).normalize().multiplyScalar(1.4+rand()*.78)
  function node(pos,r,push){
@@ -35,7 +39,10 @@ function startFall(a,dx,dz){
  for(let [i,j] of [[2,5],[8,11],[2,11],[5,8],[2,8],[5,11]])bind(i,j)
  const head=node(o.children[0].localToWorld(new V(0,1.71,-.112)),.177,1.22)
  for(let j of [hip,neck,8,11])bind(head,j)
- const torso=o.children[0];for(let part of torso.children)part.position.y-=.953
+ const torso=o.children[0]
+ const face=torso.children[1].children[1]
+ face.morphTargetInfluences[0]=1;face.children.forEach(eye=>eye.visible=false)
+ for(let part of torso.children)part.position.y-=.953
  o.position.set(0,0,0);o.rotation.set(0,0,0)
  falling.push({a,nodes,links,parts,torso,right,at:clock,remainder:0})
 }
@@ -88,7 +95,8 @@ function updateMotion(dt){
  let drop=dropped[i],{box,v,side}=drop,b=box.position
  v.y-=9.81*dt;b.addScaledVector(v,dt)
  box.rotation.y+=side*dt*(drop.bounces?.56:2.4)
- box.rotation.z=side*1.57*sm((clock-drop.at)*1.8)
+ let t=sm((clock-drop.at)*1.8)
+ box.rotation.z=side*1.57*t+drop.roll*(1-t);box.rotation.x=drop.tilt*(1-t)
  let y=ground(b.x,b.z)+.058
  if(b.y<y){
  b.y=y;v.y*=-.23;v.x*=.57;v.z*=.57
@@ -107,18 +115,25 @@ function anchorChest(root){
 }
 function animateBody(a,h,d){
  if(!a.state)return false
+ if(a.state==='aid'){aidPose(a,h,d);return true}
  if(a.state==='down'){a.tag.visible=a.beam.visible=false;return true}
  const o=a.a,t=clock-a.kneelAt,k=sm((t-.18)/.78),lift=sm(t/.55),bend=sin(k*Math.PI)
- o.position.set(a.x,h-.399*k-.064*bend,a.z)
+ const angle=Math.atan2(a.x-p.x,a.z-p.z)-a.kneelYaw
+ if(t<=1)o.rotation.y=a.kneelYaw+Math.atan2(sin(angle),cos(angle))*sm(t/.68)
+ o.position.set(a.x,h-.399*k-.064*bend-(.032+.363*a.startCrouch)*(1-k),a.z)
  o.children[0].rotation.z=0;o.children[0].rotation.x=-.096*k-.13*bend+.016*sin(clock*2.4);anchorChest(o)
  for(let i=0;i<2;i++){
   const j=i*2-1,leg=o.children[i+1],arm=o.children[i+3]
+  freeHand(arm,true);leg.children[1].children[1].rotation.set(1.32*k,0,0)
   let f=sm((t-.12-i*.2)/.67)
   leg.rotation.set(.15+.65*bend*(i?.33:1)-.027*k,0,j*.102*k)
   leg.children[1].rotation.x=-.19-1.48*f
   arm.rotation.set(.85*(1-lift)-.24*lift,0,j*(.07+lift*1.08),'ZXY')
   arm.children[1].rotation.set(1.43*(1-lift),0,(i?-.43:1.09)*(1-lift)+j*lift*(1.79+.046*sin(t*4)))
  }
+ const head=o.children[0].children[1]
+ head.rotation.set(-.19*k+.043*sin(clock*3),.15*sin(clock),-.08*k)
+ animateFace(a,head,d,.02)
  a.tag.visible=a.state==='yield'&&d<35
  a.tag.position.set(a.x,h+2.15-.42*k,a.z);a.tag.scale.setScalar(1.38)
  a.shade.position.set(a.x,h+.042,a.z)

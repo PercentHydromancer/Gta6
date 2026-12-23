@@ -1,0 +1,105 @@
+// Indexed hm08 geometry, four adult morph targets and six face textures.
+const faceBank=Uint8Array.from(atob('__PORTRAITS__'),ch=>ch.charCodeAt(0)).buffer
+const faceCount=new Uint32Array(faceBank,0,2)[0]
+const faceShape=new Int16Array(faceBank,8,faceCount*12)
+const portraits=['@portrait0@','@portrait1@','@portrait2@','@portrait3@','@portrait4@','@portrait5@'].map(src=>texture(src))
+const faceBlend=[[.56,.44,0,0],[.5,.04,0,.46],[.12,.04,.84,0],[.82,.06,.12,0],[.12,.82,0,.06],[.12,0,.09,.79]]
+function humanFace(v,ally){
+ const id=v+(ally?3:0),geo=new T.BufferGeometry
+ const positions=[],tint=[],close=[],speak=[],scowl=[]
+ for(let i=0;i<faceCount*3;i+=3){
+  let x=0,y=0,z=0
+  for(let k=0;k<4;k++){
+   let at=i+k*faceCount*3,w=faceBlend[id][k]*.00001
+   x+=faceShape[at]*w;y+=faceShape[at+1]*w;z+=faceShape[at+2]*w
+  }
+  const cheek=sm((-y-.05)*23),jaw=sm((-y-.104)*17)
+  x*=1+cheek*[.028,.016,.034,-.025,.018,-.015][id]+jaw*[.16,.07,.03,.08,.14,.12][id]
+  z-=jaw*[.005,.003,.001,.004,.006,.003][id]
+  const eyeX=abs(x)-.0313,eyeY=y+.043
+  const front=sm((-z-.066)*50)
+  const lid=sm((.018-abs(eyeX))/.008)*sm((.012-abs(eyeY))/.008)*front
+  const lip=sm((.033-abs(x))/.018)*sm((.025-abs(y+.12))/.014)*front
+  const brow=sm((.029-abs(eyeX))/.01)*sm((.022-abs(eyeY-.018))/.015)*front
+  const dark=.61+.39*sm((-y-.005)*33)
+  const stubble=cheek*sm((-y-.098+abs(x)*.39)*68)*[.05,.26,.23,.17,.14,.2][id]
+  const ambient=dark*(1-.42*sm((abs(x)-.049)*43))*(1-stubble)*(1-.24*lid)
+  positions.push(x,y,z);tint.push(ambient,ambient*.974,ambient*.943)
+  close.push(0,(-.002-eyeY)*lid,-.0024*lid)
+  speak.push(0,-.0048*lip,.0015*lip)
+  scowl.push(Math.sign(x)*-.002*brow,-.0045*brow*cl(1-eyeX*38),-.001*brow)
+ }
+ geo.setAttribute('position',new T.Float32BufferAttribute(positions,3))
+ geo.setAttribute('color',new T.Float32BufferAttribute(tint,3))
+ geo.setAttribute('uv',new T.BufferAttribute(new Uint16Array(faceBank,8+24*faceCount,2*faceCount),2,true))
+ geo.setIndex(new T.BufferAttribute(new Uint16Array(faceBank,8+28*faceCount),1))
+ geo.computeVertexNormals()
+ geo.morphTargetsRelative=true
+ geo.morphAttributes.position=[close,speak,scowl].map(a=>new T.Float32BufferAttribute(a,3))
+ const face=new T.Mesh(geo,new T.MeshStandardMaterial({vertexColors:true,map:portraits[id],roughness:.79,bumpMap:portraits[id],bumpScale:.00043}))
+ face.name='face'
+ // Brows follow the face in object space. Combine broad hair density with
+ // tapered individual strands and contact shadows underneath the helmet.
+ face.material.onBeforeCompile=shader=>{
+  shader.uniforms.age={value:[.51,.25,.33,.13,.86,.27][id]}
+  shader.uniforms.hairTone={value:new T.Color([0x483126,0x211d1a,0x171414,0x57352b,0x493f3b,0x1b1716][id])}
+  shader.vertexShader='varying vec3 skinPos;\n'+shader.vertexShader.replace('#include <skinning_vertex>','#include <skinning_vertex>\nskinPos=transformed;')
+  shader.fragmentShader='varying vec3 skinPos;uniform float age;uniform vec3 hairTone;\n'+shader.fragmentShader.replace('#include <color_fragment>',`
+   vec3 mm=skinPos*1000.;
+   float x=abs(mm.x),y=mm.y;
+   float t=(x-10.)/47.;
+   float rise=sin(3.14*t);
+   float line=-29.+rise*(4.+age*2.)-smoothstep(.64,1.,t)*4.+(1.-t)*age;
+   float density=fract(sin(dot(floor(vec2(x,y)*2.),vec2(16.73,27.18)))*3458.1);
+   float fiber=sin(7.*x-4.*y+2.*sin(y)+density);
+   float hairWidth=(4.3-2.65*t)*smoothstep(0.,.16,t)*(1.-smoothstep(.76,1.,t));
+   float mask=(1.-smoothstep(hairWidth*.45,hairWidth+1.4,abs(y-line+fiber*.55)))*smoothstep(8.,13.,x)*(1.-smoothstep(51.,58.,x));
+   float front=smoothstep(64.,83.,-mm.z);
+   float temple=smoothstep(56.,69.,x)*smoothstep(-88.,-39.,y);
+   float stubble=smoothstep(102.,137.,-y+.66*x)*(1.-smoothstep(44.,63.,x));
+   float pore=fract(14353.71*sin(dot(floor(mm.xy*3.),vec2(4.21,17.35))));
+   diffuseColor.rgb*=1.+.112*(pore-.5);
+   diffuseColor.rgb=mix(diffuseColor.rgb,hairTone,(.68+.21*density+.085*fiber)*mask*front);
+   diffuseColor.rgb=mix(diffuseColor.rgb,hairTone,.69*temple);
+   diffuseColor.rgb*=1.-stubble*front*(.29*density+.14);
+   diffuseColor.rgb*=1.-.33*smoothstep(-43.,-15.,y);
+   diffuseColor.rgb*=1.-.28*exp(-abs(y+39.)*.24)*smoothstep(9.,23.,x)*(1.-smoothstep(40.,52.,x))*front;
+   `)
+ }
+
+ const eyeBall=new T.SphereGeometry(.01725,24,16)
+ const irisColor=[0x58674d,0x775438,0x4c3221,0x567d86,0x567475,0x5b4127][id]
+ const eyeballMat=new T.MeshStandardMaterial({roughness:.34})
+ eyeballMat.onBeforeCompile=s=>{
+  s.uniforms.irisTone={value:new T.Color(irisColor)}
+  s.vertexShader='varying vec3 globe;\n'+s.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nglobe=position;')
+  s.fragmentShader='varying vec3 globe; uniform vec3 irisTone;\n'+s.fragmentShader.replace('#include <color_fragment>',`
+   vec2 xy=globe.xy*1000.;
+   float r=length(xy),angle=atan(xy.y,xy.x);
+   vec3 tintEye=irisTone*(.69+.19*sin(18.*angle)+.1*sin(37.*angle+2.*r));
+   tintEye=mix(vec3(.006,.005,.004),tintEye,smoothstep(2.1,2.7,r))*(1.-.7*smoothstep(4.5,5.6,r));
+   diffuseColor.rgb=mix(tintEye,vec3(.245,.211,.176),smoothstep(5.5,6.1,r));
+   diffuseColor.rgb+=vec3(.8)*(1.-smoothstep(.2,1.05,length(xy-vec2(1.7,1.4))));`)
+ }
+ for(let sign of [-1,1]){
+  const eyeMesh=new T.Mesh(eyeBall,eyeballMat)
+  eyeMesh.position.set(.0313*sign,-.0442,-.0783);face.add(eyeMesh)
+ }
+ return face
+}
+function animateFace(a,head,d,flinch){
+ const f=head.children[1],t=(a.exhibit?time:clock)+a.base*2.35
+ const closeUp=d<12
+ f.children.forEach(e=>e.visible=closeUp)
+ if(!closeUp)return
+ const wave=Math.abs((t%4.36+4.36)%4.36-2.18)
+ const blink=max(sm((.106-wave)*15),min(1,flinch*1.65))
+ f.morphTargetInfluences[0]=blink
+ f.morphTargetInfluences[1]=max(flinch*.88,a.callUntil>clock?abs(sin(t*16.8))*.76:.06+.05*sin(t*4.3))
+ f.morphTargetInfluences[2]=a.target?.hp>0?.76:.2
+ for(let e of f.children){
+  e.rotation.y=.076*sin(t*1.7)+.031*sin(4.09*t)
+  e.rotation.x=.034*sin(t*1.9)
+  e.visible=blink<.88
+ }
+}
