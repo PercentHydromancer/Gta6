@@ -4,9 +4,13 @@
 
 ## Скачать 1.1
 
+[Контрольные суммы SHA-256](downloads/NorthCape11-SHA256.txt)
+
 * [Скачать полную IPA для iPhone](https://github.com/PercentHydromancer/Gta6/releases/download/v1.1.0/NorthCape-11-Ultra.ipa) · около 1,84 ГБ. Текстуры 4K и звуковые сцены основной кампании доступны без сети.
-* [Компактная IPA](https://raw.githubusercontent.com/PercentHydromancer/Gta6/v1.1.0/downloads/NorthCape-11.ipa) · 103,3 МБ. Для загрузки текстур 4K нужен интернет.
-* [Игра для браузера](https://raw.githubusercontent.com/PercentHydromancer/Gta6/v1.1.0/downloads/NorthCape-11-Web.zip) · 3,5 МБ. Распакуйте ZIP, затем откройте index.html в браузере с поддержкой WebGL 2.
+* [Компактная IPA](https://github.com/PercentHydromancer/Gta6/releases/download/v1.1.0/NorthCape-11.ipa) · 103,3 МБ. Для загрузки текстур 4K нужен интернет.
+* [Игра для браузера](https://github.com/PercentHydromancer/Gta6/releases/download/v1.1.0/NorthCape-11-Web.zip) · 3,5 МБ. Распакуйте ZIP, затем откройте index.html в браузере с поддержкой WebGL 2.
+
+Если прямая загрузка прерывается, скачайте [компактную IPA из репозитория](https://raw.githubusercontent.com/PercentHydromancer/Gta6/v1.1.0/downloads/NorthCape-11.ipa) или [браузерный ZIP из репозитория](https://raw.githubusercontent.com/PercentHydromancer/Gta6/v1.1.0/downloads/NorthCape-11-Web.zip).
 
 Обе IPA предназначены для iPhone с iOS 16 или новее. До установки нужно подписать приложение под своё устройство. Проверки игрового кода выполнены в Chromium. На физическом iPhone запуск пока не проверен.
 
